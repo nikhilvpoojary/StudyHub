@@ -4,6 +4,7 @@ import { signOut } from 'firebase/auth'
 import toast from 'react-hot-toast'
 import { auth } from '../firebase/firebase'
 import { useAuth } from '../hooks/useAuth'
+import '../App.css'
 
 export function AdminLayout() {
   const { userProfile } = useAuth()

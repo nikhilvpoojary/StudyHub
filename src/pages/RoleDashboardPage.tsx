@@ -24,6 +24,7 @@ import {
   type ClassMembership,
 } from '../hooks/useClassroomData'
 import { useAuth } from '../hooks/useAuth'
+import '../App.css'
 import {
   useStudentClassMemberships,
   useStudentQuizAttempts,

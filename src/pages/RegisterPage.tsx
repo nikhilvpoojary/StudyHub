@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import '../App.css'
 
 const registerChoices = [
   {

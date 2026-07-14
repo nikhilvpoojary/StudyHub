@@ -9,6 +9,7 @@ import {
   registerStudent,
   registerTeacher,
 } from '../services/registration'
+import '../App.css'
 
 type RegistrationType = 'school' | 'teacher' | 'student'
 

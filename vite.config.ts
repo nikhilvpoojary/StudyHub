@@ -11,6 +11,7 @@ export default defineConfig({
   build: {
     sourcemap: false,
     cssCodeSplit: true,
+    modulePreload: false,
     rollupOptions: {
       output: {
         manualChunks(id) {

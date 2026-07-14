@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { AdminLayout } from './layouts/AdminLayout'
 import { ProtectedRoute } from './routes/ProtectedRoute'
-import './App.css'
 
 // Lazy loaded page components to optimize bundle size and FCP/LCP
 const LandingPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.LandingPage })))

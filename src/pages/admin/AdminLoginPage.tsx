@@ -8,6 +8,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { z } from 'zod'
 import { auth } from '../../firebase/firebase'
 import { useAuth } from '../../hooks/useAuth'
+import '../../App.css'
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
