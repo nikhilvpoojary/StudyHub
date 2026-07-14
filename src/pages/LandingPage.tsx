@@ -45,7 +45,18 @@ export function LandingPage() {
       {/* Navigation Header */}
       <header className="landing-navbar">
         <div className="navbar-content">
-          <div className="nav-brand" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+          <div 
+            className="nav-brand" 
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            aria-label="StudyHub LMS Home"
+          >
             <div className="nav-logo-icon">SH</div>
             <span>StudyHub LMS</span>
           </div>
@@ -419,7 +430,7 @@ export function LandingPage() {
           </div>
 
           <div className="footer-column">
-            <h4>Solutions</h4>
+            <h3>Solutions</h3>
             <ul className="footer-links">
               <li><Link to="/register/student">Student Roadmaps</Link></li>
               <li><Link to="/register/teacher">Teacher Gradebooks</Link></li>
@@ -428,7 +439,7 @@ export function LandingPage() {
           </div>
 
           <div className="footer-column">
-            <h4>Platform</h4>
+            <h3>Platform</h3>
             <ul className="footer-links">
               <li><a href="#features">Firebase Sync</a></li>
               <li><a href="#portals">Role Portals</a></li>
@@ -437,7 +448,7 @@ export function LandingPage() {
           </div>
 
           <div className="footer-column">
-            <h4>Support</h4>
+            <h3>Support</h3>
             <ul className="footer-links">
               <li><Link to="/login">Account Access</Link></li>
               <li><a href="mailto:support@studyhublms.com">Help Center</a></li>
