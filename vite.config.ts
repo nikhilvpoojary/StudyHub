@@ -8,5 +8,27 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] })
   ],
+  build: {
+    sourcemap: false,
+    cssCodeSplit: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('firebase')) {
+              return 'firebase'
+            }
+            if (id.includes('framer-motion')) {
+              return 'framer-motion'
+            }
+            if (id.includes('lucide-react')) {
+              return 'lucide-react'
+            }
+            return 'vendor'
+          }
+        }
+      }
+    }
+  }
 })
 // force restart dev server to pick up tailwind.config.js and postcss.config.js

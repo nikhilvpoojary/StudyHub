@@ -1,7 +1,4 @@
-import { onAuthStateChanged, signOut } from 'firebase/auth'
-import { doc, onSnapshot } from 'firebase/firestore'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { auth, db } from '../firebase/firebase'
 import {
   AuthContext,
   type AuthContextValue,
@@ -28,91 +25,102 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let unsubscribeProfile: (() => void) | undefined
     let missingProfileTimer: ReturnType<typeof setTimeout> | undefined
+    let unsubscribeAuth: (() => void) | undefined
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
-      unsubscribeProfile?.()
-      if (missingProfileTimer) {
-        clearTimeout(missingProfileTimer)
-        missingProfileTimer = undefined
-      }
-      setUser(currentUser)
-      setUserProfile(null)
+    const initFirebase = async () => {
+      const { onAuthStateChanged, signOut } = await import('firebase/auth')
+      const { doc, onSnapshot } = await import('firebase/firestore')
+      const { auth, db } = await import('../firebase/firebase')
 
-      if (!currentUser) {
-        setLoading(false)
-        return
-      }
+      unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+        unsubscribeProfile?.()
+        if (missingProfileTimer) {
+          clearTimeout(missingProfileTimer)
+          missingProfileTimer = undefined
+        }
+        setUser(currentUser)
+        setUserProfile(null)
 
-      setAccessDenied(false)
-      setLoading(true)
-      unsubscribeProfile = onSnapshot(
-        doc(db, 'users', currentUser.uid),
-        async (snapshot) => {
-          const data = snapshot.data()
+        if (!currentUser) {
+          setLoading(false)
+          return
+        }
 
-          if (!snapshot.exists()) {
+        setAccessDenied(false)
+        setLoading(true)
+        unsubscribeProfile = onSnapshot(
+          doc(db, 'users', currentUser.uid),
+          async (snapshot) => {
+            const data = snapshot.data()
+
+            if (!snapshot.exists()) {
+              if (missingProfileTimer) {
+                clearTimeout(missingProfileTimer)
+              }
+              setAccessDenied(false)
+              setUserProfile(null)
+              setLoading(true)
+              missingProfileTimer = setTimeout(async () => {
+                setAccessDenied(true)
+                setLoading(false)
+                await signOut(auth)
+              }, 5000)
+              return
+            }
+
             if (missingProfileTimer) {
               clearTimeout(missingProfileTimer)
+              missingProfileTimer = undefined
             }
-            setAccessDenied(false)
-            setUserProfile(null)
-            setLoading(true)
-            missingProfileTimer = setTimeout(async () => {
+
+            if (!isValidRole(data?.role)) {
               setAccessDenied(true)
+              setUserProfile(null)
               setLoading(false)
               await signOut(auth)
-            }, 5000)
-            return
-          }
+              return
+            }
 
-          if (missingProfileTimer) {
-            clearTimeout(missingProfileTimer)
-            missingProfileTimer = undefined
-          }
-
-          if (!isValidRole(data?.role)) {
+            setUserProfile({
+              email: String(data.email ?? currentUser.email ?? ''),
+              fullName: String(
+                data.fullName ??
+                  data.displayName ??
+                  currentUser.displayName ??
+                  currentUser.email ??
+                  '',
+              ),
+              role: data.role,
+              schoolCode:
+                typeof data.schoolCode === 'string' ? data.schoolCode : undefined,
+              schoolId: typeof data.schoolId === 'string' ? data.schoolId : undefined,
+              status: data.status === 'pending' || data.status === 'rejected'
+                ? data.status
+                : 'active',
+            })
+            setAccessDenied(false)
+            setLoading(false)
+          },
+          async () => {
             setAccessDenied(true)
             setUserProfile(null)
             setLoading(false)
             await signOut(auth)
-            return
-          }
+          },
+        )
+      })
+    }
 
-          setUserProfile({
-            email: String(data.email ?? currentUser.email ?? ''),
-            fullName: String(
-              data.fullName ??
-                data.displayName ??
-                currentUser.displayName ??
-                currentUser.email ??
-                '',
-            ),
-            role: data.role,
-            schoolCode:
-              typeof data.schoolCode === 'string' ? data.schoolCode : undefined,
-            schoolId: typeof data.schoolId === 'string' ? data.schoolId : undefined,
-            status: data.status === 'pending' || data.status === 'rejected'
-              ? data.status
-              : 'active',
-          })
-          setAccessDenied(false)
-          setLoading(false)
-        },
-        async () => {
-          setAccessDenied(true)
-          setUserProfile(null)
-          setLoading(false)
-          await signOut(auth)
-        },
-      )
-    })
+    initFirebase()
 
     return () => {
       if (missingProfileTimer) {
         clearTimeout(missingProfileTimer)
       }
       unsubscribeProfile?.()
-      unsubscribeAuth()
+      if (unsubscribeAuth) {
+        unsubscribeAuth()
+      }
     }
   }, [])
 
