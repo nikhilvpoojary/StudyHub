@@ -2119,3 +2119,59 @@ input:focus-visible,
   color: var(--lp-primary);
 }
 
+/* Global Mobile Spacing Overrides for Touch & Width Optimization */
+@media (max-width: 640px) {
+  .gap-lg {
+    gap: 12px !important;
+  }
+  .gap-gutter {
+    gap: 12px !important;
+  }
+  .gap-md {
+    gap: 8px !important;
+  }
+  .mr-lg {
+    margin-right: 12px !important;
+  }
+  .mb-lg {
+    margin-bottom: 12px !important;
+  }
+  .mb-xl {
+    margin-bottom: 16px !important;
+  }
+  .mt-xl {
+    margin-top: 16px !important;
+  }
+  .p-lg {
+    padding: 16px !important;
+  }
+  .p-xl {
+    padding: 16px !important;
+  }
+  .px-lg {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .py-lg {
+    padding-top: 16px !important;
+    padding-bottom: 16px !important;
+  }
+  .px-xl {
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+  }
+  .py-xl {
+    padding-top: 20px !important;
+    padding-bottom: 20px !important;
+  }
+  .glass-card {
+    padding: 16px !important;
+    border-radius: 16px !important;
+  }
+  .glass-card .p-lg,
+  .glass-card .p-xl {
+    padding: 16px !important;
+  }
+}
+
+
