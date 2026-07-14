@@ -44,7 +44,7 @@ export function RegisterPage() {
 
       <main className="w-full max-w-[540px] z-10">
         {/* Registration Container */}
-        <div className="glass-card rounded-[24px] p-lg md:p-xl flex flex-col items-center text-center">
+        <div className="glass-card rounded-[24px] p-md sm:p-lg md:p-xl flex flex-col items-center text-center">
           {/* Header Row */}
           <div className="w-full flex items-center mb-md">
             {/* Back Button */}
@@ -58,12 +58,12 @@ export function RegisterPage() {
           </div>
 
           {/* Branding */}
-          <div className="mb-lg">
+          <div className="mb-md sm:mb-lg">
             <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg mb-md mx-auto">
               <span className="material-symbols-outlined text-white text-[36px]" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
             </div>
             <p className="font-label-md text-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">Create an Account</p>
-            <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold text-3xl mb-sm">Register</h1>
+            <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold text-2xl sm:text-3xl mb-sm">Register</h1>
             <p className="font-body-md text-body-md text-on-surface-variant max-w-[360px] text-sm leading-snug">
               Choose how you'll use StudyHub. You can manage everything from your dashboard once you sign in.
             </p>
@@ -73,13 +73,13 @@ export function RegisterPage() {
           <div className="w-full space-y-md">
             {registerChoices.map((choice) => (
               <motion.div key={choice.to} whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }}>
-                <Link to={choice.to} className="role-card w-full glass-card rounded-xl p-lg flex items-center text-left group border border-outline-variant/20 hover:border-primary/40 hover:shadow-lg transition-all duration-300">
-                  <div className={`w-14 h-14 rounded-xl ${choice.iconColorClass} flex items-center justify-center transition-colors ${choice.hoverBgClass} mr-lg shrink-0`}>
-                    <span className="material-symbols-outlined text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }}>{choice.iconName}</span>
+                <Link to={choice.to} className="role-card w-full glass-card rounded-xl p-md sm:p-lg flex items-center text-left group border border-outline-variant/20 hover:border-primary/40 hover:shadow-lg transition-all duration-300">
+                  <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${choice.iconColorClass} flex items-center justify-center transition-colors ${choice.hoverBgClass} mr-md sm:mr-lg shrink-0`}>
+                    <span className="material-symbols-outlined text-[24px] sm:text-[28px]" style={{ fontVariationSettings: "'FILL' 1" }}>{choice.iconName}</span>
                   </div>
                   <div className="flex-grow pr-sm">
-                    <h3 className={`font-headline-md text-[18px] text-on-surface font-bold transition-colors ${choice.hoverTextClass}`}>{choice.title}</h3>
-                    <p className="font-body-md text-[14px] text-on-surface-variant leading-snug mt-0.5">{choice.description}</p>
+                    <h3 className={`font-headline-md text-[16px] sm:text-[18px] text-on-surface font-bold transition-colors ${choice.hoverTextClass}`}>{choice.title}</h3>
+                    <p className="font-body-md text-[13px] sm:text-[14px] text-on-surface-variant leading-snug mt-0.5">{choice.description}</p>
                   </div>
                   <span className={`material-symbols-outlined text-outline-variant transition-all ${choice.hoverArrowClass} group-hover:translate-x-1 shrink-0`}>chevron_right</span>
                 </Link>
@@ -88,7 +88,7 @@ export function RegisterPage() {
           </div>
 
           {/* Footer Help */}
-          <div className="mt-xl pt-lg border-t border-outline-variant/20 w-full">
+          <div className="mt-lg sm:mt-xl pt-md sm:pt-lg border-t border-outline-variant/20 w-full">
             <p className="font-body-md text-body-md text-on-surface-variant text-sm">
               Already have an account?{' '}
               <Link className="text-primary font-bold hover:underline" to="/login">

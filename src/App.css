@@ -2065,19 +2065,28 @@ input:focus-visible,
     flex-direction: row;
     width: 100%;
     margin-top: 12px;
-    gap: 4px;
+    gap: 8px;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Hide scrollbar on Firefox */
+  }
+  
+  .student-sidebar-menu::-webkit-scrollbar {
+    display: none; /* Hide scrollbar on Chrome/Safari/Opera */
   }
   
   .student-sidebar-menu button {
-    padding: 8px 12px;
+    padding: 8px 16px;
     font-size: 0.85rem;
-    flex: 1;
+    flex: 0 0 auto;
     justify-content: center;
   }
   
   .sidebar-logout {
     margin-top: 0;
-    padding: 8px 12px;
+    padding: 8px 16px;
+    flex: 0 0 auto;
   }
 }
 

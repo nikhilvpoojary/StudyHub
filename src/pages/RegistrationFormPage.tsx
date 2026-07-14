@@ -199,7 +199,7 @@ export function RegistrationFormPage() {
 
       <main className="w-full max-w-[520px] z-10">
         {/* Registration Card */}
-        <div className="glass-card rounded-2xl p-lg md:p-xl flex flex-col items-center">
+        <div className="glass-card rounded-2xl p-md sm:p-lg md:p-xl flex flex-col items-center">
           {/* Header Row */}
           <div className="w-full flex items-center mb-md">
             {/* Back Button */}
@@ -213,12 +213,12 @@ export function RegistrationFormPage() {
           </div>
 
           {/* Brand Identity Section */}
-          <div className="flex flex-col items-center mb-lg text-center">
+          <div className="flex flex-col items-center mb-md sm:mb-lg text-center">
             <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg mb-md">
               <span className="material-symbols-outlined text-white text-[32px]" style={{ fontVariationSettings: "'FILL' 1" }}>{iconName}</span>
             </div>
             <p className="font-label-md text-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">{page.eyebrow}</p>
-            <h1 className="font-headline-lg text-headline-lg text-on-background font-bold text-3xl">{page.title}</h1>
+            <h1 className="font-headline-lg text-headline-lg text-on-background font-bold text-2xl sm:text-3xl">{page.title}</h1>
             <p className="font-body-md text-body-md text-on-surface-variant mt-xs text-sm">Join StudyHub's learning ecosystem today.</p>
           </div>
 

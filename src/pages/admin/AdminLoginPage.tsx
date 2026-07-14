@@ -79,7 +79,7 @@ export function AdminLoginPage() {
 
       {/* Login Container */}
       <div className="w-full max-w-[480px]">
-        <main className="glass-card rounded-[24px] p-lg md:p-xl flex flex-col gap-lg animate-in fade-in zoom-in duration-500">
+        <main className="glass-card rounded-[24px] p-md sm:p-lg md:p-xl flex flex-col gap-md sm:gap-lg animate-in fade-in zoom-in duration-500">
           {/* Header Section */}
           <div className="flex flex-col gap-md">
             <div className="flex items-center justify-between">
@@ -100,8 +100,8 @@ export function AdminLoginPage() {
                 </div>
               </div>
               <div>
-                <p className="font-label-md text-primary tracking-widest uppercase mb-xs">STUDYHUB LOGIN</p>
-                <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold text-3xl">Welcome back.</h1>
+                <p className="font-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">STUDYHUB LOGIN</p>
+                <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold text-2xl sm:text-3xl">Welcome back.</h1>
               </div>
             </div>
           </div>

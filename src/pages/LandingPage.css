@@ -1018,10 +1018,70 @@
 }
 
 @media (max-width: 768px) {
-
-  .nav-links,
-  .nav-actions {
+  .nav-links {
     display: none;
+  }
+
+  .nav-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-nav-login {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .btn-nav-register {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .nav-brand {
+    font-size: 1.1rem;
+    gap: 8px;
+  }
+
+  .nav-logo-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+  }
+
+  .hero-title {
+    font-size: clamp(2rem, 8vw, 2.75rem);
+    line-height: 1.1;
+  }
+
+  .hero-description {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .hero-ctas {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: 300px;
+    margin: 12px auto 0 auto;
+    gap: 12px;
+  }
+
+  .btn-cta-primary,
+  .btn-cta-secondary {
+    justify-content: center;
+    padding: 12px 24px;
+    font-size: 0.95rem;
+  }
+
+  .widget-students {
+    bottom: -20px;
+    left: 12px;
+  }
+
+  .widget-approval {
+    top: -20px;
+    right: 12px;
   }
 
   .landing-section {
@@ -1030,12 +1090,19 @@
 
   .portals-grid-landing {
     grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .portal-card-landing {
+    min-height: auto;
+    padding: 24px;
   }
 
   .metrics-panel {
     grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 30px 24px;
+    gap: 24px;
+    padding: 24px 16px;
+    border-radius: 16px;
   }
 
   .metric-item::after {
