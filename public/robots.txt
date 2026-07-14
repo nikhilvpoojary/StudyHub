@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://studyhub-lms.vercel.app/sitemap.xml
+Sitemap: https://study-hub-drab.vercel.app/sitemap.xml
