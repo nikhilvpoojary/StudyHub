@@ -1,18 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  vertical-align: middle;
+}
+.glass-card {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 30px -5px rgba(79, 70, 229, 0.08);
+}
+.brand-gradient-bg {
+  background: linear-gradient(135deg, #4f46e5 0%, #8455ef 100%);
+}
+.brand-gradient-text {
+  background: linear-gradient(135deg, #3525cd 0%, #6b38d4 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.play-overlay {
+  background: rgba(53, 37, 205, 0.4);
+  backdrop-filter: blur(4px);
+}
+
 :root {
-  --bg: #f7f8fb;
+  /* Landing page design tokens (single source of truth for the whole app) */
+  --lp-primary: #0052ff;
+  /* Vibrant Digital Blue */
+  --lp-purple: #b55fe6;
+  /* Lavender Purple */
+  --lp-yellow: #f2c94c;
+  /* Golden Yellow */
+  --lp-coral: #eb5757;
+  /* Coral Red */
+  --lp-dark: #1e293b;
+  /* Navy-Charcoal */
+  --lp-muted: #8e9bb2;
+  /* Slate-Gray */
+  --lp-bg: #eef2f8;
+  /* Soft Background */
+  --success: #10b981;
+  /* Success / Approved Green */
+  --coral-dark: #cc3d3d;
+  /* Coral Red (dark variant) */
+
+  /* Semantic tokens remapped to the landing palette */
+  --bg: var(--lp-bg);
   --panel: rgba(255, 255, 255, 0.78);
   --panel-strong: #ffffff;
+  --white: #ffffff;
   --text: #5d6475;
-  --heading: #111827;
-  --muted: #8791a3;
-  --line: rgba(17, 24, 39, 0.1);
-  --brand: #2563eb;
-  --brand-strong: #1d4ed8;
-  --teal: #0f766e;
-  --rose: #e11d48;
-  --amber: #b45309;
-  --shadow: 0 24px 70px rgba(15, 23, 42, 0.13);
-  --radius: 8px;
+  --heading: var(--lp-dark);
+  --muted: var(--lp-muted);
+  --line: rgba(30, 41, 59, 0.1);
+  --brand: var(--lp-primary);
+  --brand-strong: #0046db;
+  --teal: var(--lp-purple);
+  --rose: var(--lp-coral);
+  --amber: var(--lp-yellow);
+  --shadow: 0 24px 70px rgba(30, 41, 59, 0.13);
+  --soft-shadow: 0 10px 30px rgba(30, 41, 59, 0.06);
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-sm: 8px;
+  --transition: 0.2s ease;
+
+  /* Neutral surface scale (light) */
+  --neutral-100: #f8fafc;
+  --neutral-200: #e5e7eb;
+  --neutral-300: #eef2f7;
+
+  /* Dark-mode surface tokens (consumed by .dark-admin) */
+  --dark-bg: #1e293b;
+  --dark-surface: #162033;
+  --dark-text: #cbd5e1;
+  --dark-muted: #94a3b8;
+
+  /* Brand color properties for registration pages */
+  --color-primary: #3A8DFF;  /* Loading‑screen primary */
+  --color-secondary: #F4F7FA;  /* Loading‑screen secondary */
+  --color-dark: #4A4A4A;  /* Dark gray for text */
+  --color-bg: #FFFFFF;
+  --color-border: #E0E0E0;
+
   font-family:
     'Plus Jakarta Sans', 'Outfit', Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -22,6 +94,14 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Outfit', sans-serif;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 * {
@@ -64,3 +144,207 @@ strong {
 #root {
   min-height: 100vh;
 }
+
+/* Fade‑in animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Reusable registration card component */
+.registration-card {
+  max-width: 500px !important;
+  width: 100% !important;
+  margin: 1.5rem auto !important;
+  padding: 2rem !important;
+  background: var(--color-bg) !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04) !important;
+  animation: fadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  box-sizing: border-box !important;
+  color: var(--color-dark) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+/* Back button inline alignment to prevent overlapping */
+.registration-card .back-link {
+  position: relative !important;
+  top: 0 !important;
+  left: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-bottom: 1rem !important;
+  width: 40px !important;
+  height: 40px !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 8px !important;
+  color: var(--color-primary) !important;
+  background: var(--color-secondary) !important;
+  transition: all 0.2s ease !important;
+  align-self: flex-start !important;
+}
+
+.registration-card .back-link:hover {
+  background: var(--color-border) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Registration logo/icon box */
+.registration-card .registration-header-icon {
+  width: 48px !important;
+  height: 48px !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--lp-primary), var(--lp-purple)) !important;
+  box-shadow: 0 6px 16px rgba(0, 82, 255, 0.22) !important;
+  margin: 0 auto 0.75rem auto !important;
+}
+
+.registration-card .registration-header-icon svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+/* Page heading adjustments for compactness */
+.registration-card .page-heading {
+  margin-bottom: 1.25rem !important;
+  text-align: center !important;
+}
+
+.registration-card .register-heading {
+  text-align: center !important;
+}
+
+.registration-card .page-heading h1 {
+  color: var(--color-dark) !important;
+  font-family: 'Outfit', sans-serif !important;
+  margin-top: 4px !important;
+  margin-bottom: 0 !important;
+  font-size: 1.75rem !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+}
+
+.registration-card .eyebrow {
+  color: var(--color-primary) !important;
+  font-weight: 800 !important;
+  font-size: 0.8rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.08em !important;
+}
+
+/* Form layout density */
+.registration-card .login-form {
+  gap: 12px !important;
+}
+
+.registration-card label {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin-bottom: 0 !important;
+  color: var(--color-dark) !important;
+  font-weight: 600 !important;
+  font-size: 0.88rem !important;
+}
+
+.registration-card input,
+.registration-card select {
+  width: 100% !important;
+  padding: 0.7rem 0.9rem !important;
+  margin-top: 0 !important;
+  border: 1px solid var(--color-border) !important;
+  border-radius: 6px !important;
+  background: var(--color-secondary) !important;
+  color: var(--color-dark) !important;
+  font-size: 0.95rem !important;
+  transition: border-color 0.2s, box-shadow 0.2s !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+}
+
+.registration-card input:focus,
+.registration-card select:focus {
+  outline: none !important;
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 3px rgba(58, 141, 255, 0.15) !important;
+}
+
+.registration-card .password-field {
+  position: relative !important;
+}
+
+.registration-card .password-field button {
+  position: absolute !important;
+  top: 50% !important;
+  right: 10px !important;
+  transform: translateY(-50%) !important;
+  background: none !important;
+  border: none !important;
+  color: var(--color-dark) !important;
+  cursor: pointer !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px !important;
+}
+
+.registration-card .password-meter {
+  margin-top: -6px !important;
+}
+
+.registration-card .submit-button {
+  width: 100% !important;
+  padding: 0.85rem !important;
+  background: linear-gradient(135deg, var(--brand), var(--teal)) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all var(--transition) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  margin-top: 0.75rem !important;
+}
+
+.registration-card .submit-button:hover:not(:disabled) {
+  opacity: 0.95 !important;
+  transform: translateY(-1.5px) !important;
+  box-shadow: 0 6px 16px rgba(0, 82, 255, 0.2) !important;
+}
+
+.registration-card .submit-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.98) !important;
+}
+
+.registration-card .submit-button:disabled {
+  opacity: 0.7 !important;
+  cursor: not-allowed !important;
+}
+
+/* Responsive adjustments */
+@media (max-width: 520px) {
+  .registration-card {
+    margin: 0.75rem !important;
+    padding: 1.25rem !important;
+    border-radius: 8px !important;
+  }
+  .registration-card .page-heading h1 {
+    font-size: 1.5rem !important;
+  }
+}

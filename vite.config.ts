@@ -9,3 +9,4 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] })
   ],
 })
+// force restart dev server to pick up tailwind.config.js and postcss.config.js

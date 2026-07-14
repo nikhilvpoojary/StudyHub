@@ -138,6 +138,30 @@ export const prepareQuestions = (questions: QuizQuestion[]): PreparedQuestion[] 
     prompt: question.prompt,
   }))
 
+export const getAllQuestionsForTest = (course: CourseSubject, test: CourseTest): QuizQuestion[] => {
+  const pool = questionBank[test.id] ?? []
+
+  return pool.length > 0
+    ? pool.map((q, index) => ({
+        id: `${course.id}_${test.id}_q${index + 1}`,
+        prompt: q.prompt,
+        options: [...q.options],
+        answer: q.answer,
+      }))
+    : test.chapterIds.flatMap((chapterId) => {
+        const chapter = course.chapters.find((record) => record.id === chapterId)
+        const chapterTitle = chapter?.title.replace(/^Chapter \d+:\s*/, '') ?? chapterId
+
+        return questionSeeds.map(([prompt, answer, second, third, fourth], index) => ({
+          id: `${course.id}_${test.id}_${chapterId}_${index + 1}`,
+          prompt: `${chapterTitle}: ${prompt}`,
+          options: [answer, second, third, fourth],
+          answer,
+        }))
+      })
+}
+
+
 export const submitQuizAttempt = async (values: SubmitQuizAttemptValues) => {
   const attemptedAnswers: QuizAttemptAnswer[] = values.questions.map((question) => ({
     correctAnswer: question.answer,

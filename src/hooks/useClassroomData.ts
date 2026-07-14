@@ -255,3 +255,18 @@ export function useStudentProfile(studentId?: string): RealtimeDocState<StudentP
 
   return studentId ? state : { error: null, loading: false, record: null }
 }
+
+export function useSchoolStudents(schoolId?: string) {
+  const constraints = useMemo<QueryConstraint[]>(
+    () => (schoolId ? [where('schoolId', '==', schoolId)] : []),
+    [schoolId],
+  )
+  const mapStudent = useCallback((id: string, data: DocumentData) => toStudentProfile(id, data), [])
+
+  return useRealtimeList(
+    'studentRequests',
+    constraints,
+    Boolean(schoolId),
+    mapStudent,
+  )
+}

@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, Check, Eye, EyeOff, X } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -34,24 +34,45 @@ const initialValues: FormValues = {
 
 const content: Record<RegistrationType, { eyebrow: string; title: string; submit: string }> = {
   school: {
-    eyebrow: 'School Registration',
+    eyebrow: 'Create an Account',
     submit: 'Register School',
-    title: 'Submit your school for approval.',
+    title: 'School Registration',
   },
   student: {
-    eyebrow: 'Student Registration',
+    eyebrow: 'Create an Account',
     submit: 'Register Student',
-    title: 'Join your school with a code.',
+    title: 'Student Registration',
   },
   teacher: {
-    eyebrow: 'Teacher Registration',
+    eyebrow: 'Create an Account',
     submit: 'Request Teacher Access',
-    title: 'Request approval from your school.',
+    title: 'Teacher Registration',
   },
+}
+
+const iconNames: Record<RegistrationType, string> = {
+  school: 'account_balance',
+  teacher: 'person_add',
+  student: 'school',
 }
 
 const isRegistrationType = (value: string | undefined): value is RegistrationType =>
   value === 'school' || value === 'teacher' || value === 'student'
+
+const strengthLabels = ['', 'Weak', 'Fair', 'Good', 'Strong'] as const
+
+const getPasswordStrength = (password: string): number => {
+  if (!password) return 0
+  const hasLength = password.length >= 8
+  const hasLetter = /[a-zA-Z]/.test(password)
+  const hasNumber = /\d/.test(password)
+  const hasSpecial = /[^A-Za-z0-9]/.test(password)
+  let score = 1
+  if (hasLength && hasLetter && hasNumber) score += 1
+  if (hasSpecial) score += 1
+  if (password.length >= 12 && hasLetter && hasNumber) score += 1
+  return Math.min(score, 4)
+}
 
 const friendlyError = (error: unknown) => {
   if (error instanceof Error) {
@@ -164,108 +185,197 @@ export function RegistrationFormPage() {
   const page = content[type]
   const nameLabel = type === 'school' ? 'Principal Name' : 'Full Name'
 
+  const strength = getPasswordStrength(values.password)
+  const passwordsMatch =
+    values.confirmPassword.length > 0 && values.confirmPassword === values.password
+
+  const iconName = iconNames[type]
+
   return (
-    <main className="login-page">
-      <section className="login-panel registration-panel">
-        <Link aria-label="Back to register options" className="back-link" to="/register">
-          <ArrowLeft aria-hidden="true" />
-        </Link>
-        <div className="page-heading">
-          <p className="eyebrow">{page.eyebrow}</p>
-          <h1>{page.title}</h1>
-        </div>
+    <div className="min-h-screen flex items-center justify-center p-md md:p-xl relative overflow-hidden bg-surface text-on-surface font-body-md">
+      {/* Background Atmospheric Elements */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/5 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[30%] h-[30%] bg-secondary/5 rounded-full blur-[100px] pointer-events-none -z-10"></div>
 
-        <form className="login-form" onSubmit={onSubmit}>
-          {type === 'school' ? (
-            <label>
-              School Name *
-              <input
-                autoComplete="organization"
-                placeholder="Royal Public School"
-                value={values.schoolName}
-                onChange={updateValue('schoolName')}
-              />
-            </label>
-          ) : null}
+      <main className="w-full max-w-[520px] z-10">
+        {/* Registration Card */}
+        <div className="glass-card rounded-2xl p-lg md:p-xl flex flex-col items-center">
+          {/* Header Row */}
+          <div className="w-full flex items-center mb-md">
+            {/* Back Button */}
+            <Link
+              to="/register"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high transition-colors"
+              aria-label="Back to register options"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Link>
+          </div>
 
-          <label>
-            {nameLabel} *
-            <input
-              autoComplete="name"
-              placeholder={type === 'school' ? 'Principal name' : 'Full name'}
-              value={type === 'school' ? values.principalName : values.fullName}
-              onChange={updateValue(type === 'school' ? 'principalName' : 'fullName')}
-            />
-          </label>
+          {/* Brand Identity Section */}
+          <div className="flex flex-col items-center mb-lg text-center">
+            <div className="w-16 h-16 bg-gradient-to-br from-primary to-secondary rounded-2xl flex items-center justify-center shadow-lg mb-md">
+              <span className="material-symbols-outlined text-white text-[32px]" style={{ fontVariationSettings: "'FILL' 1" }}>{iconName}</span>
+            </div>
+            <p className="font-label-md text-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">{page.eyebrow}</p>
+            <h1 className="font-headline-lg text-headline-lg text-on-background font-bold text-3xl">{page.title}</h1>
+            <p className="font-body-md text-body-md text-on-surface-variant mt-xs text-sm">Join StudyHub's learning ecosystem today.</p>
+          </div>
 
-          <label>
-            {type === 'school' ? 'School Email' : 'Email'} *
-            <input
-              autoComplete="email"
-              placeholder="name@example.com"
-              type="email"
-              value={values.email}
-              onChange={updateValue('email')}
-            />
-          </label>
+          {/* Form */}
+          <form className="w-full space-y-md" onSubmit={onSubmit}>
+            {/* School Name Field */}
+            {type === 'school' ? (
+              <div className="space-y-xs flex flex-col">
+                <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="school_name">School Name *</label>
+                <div className="relative">
+                  <input
+                    id="school_name"
+                    autoComplete="organization"
+                    placeholder="Royal Public School"
+                    value={values.schoolName}
+                    onChange={updateValue('schoolName')}
+                    className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                  />
+                </div>
+              </div>
+            ) : null}
 
-          {type !== 'school' ? (
-            <label>
-              School Code *
-              <input
-                autoCapitalize="characters"
-                placeholder="ROYAL-4821"
-                value={values.schoolCode}
-                onChange={updateValue('schoolCode')}
-              />
-            </label>
-          ) : null}
+            {/* Full Name / Principal Name Field */}
+            <div className="space-y-xs flex flex-col">
+              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="full_name">{nameLabel} *</label>
+              <div className="relative">
+                <input
+                  id="full_name"
+                  autoComplete="name"
+                  placeholder={type === 'school' ? 'Principal name' : 'Full name'}
+                  value={type === 'school' ? values.principalName : values.fullName}
+                  onChange={updateValue(type === 'school' ? 'principalName' : 'fullName')}
+                  className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                />
+              </div>
+            </div>
 
-          <label>
-            Password *
-            <div className="password-field">
-              <input
-                autoComplete="new-password"
-                placeholder="At least 8 characters"
-                type={showPassword ? 'text' : 'password'}
-                value={values.password}
-                onChange={updateValue('password')}
-              />
+            {/* Email Field */}
+            <div className="space-y-xs flex flex-col">
+              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="email">{type === 'school' ? 'School Email' : 'Email'} *</label>
+              <div className="relative">
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="name@example.com"
+                  value={values.email}
+                  onChange={updateValue('email')}
+                  className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                />
+              </div>
+            </div>
+
+            {/* School Code Field */}
+            {type !== 'school' ? (
+              <div className="space-y-xs flex flex-col">
+                <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="school_code">School Code *</label>
+                <div className="relative">
+                  <input
+                    id="school_code"
+                    autoCapitalize="characters"
+                    placeholder="ROYAL-4821"
+                    value={values.schoolCode}
+                    onChange={updateValue('schoolCode')}
+                    className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all uppercase border-none"
+                  />
+                  <div className="absolute right-md top-1/2 -translate-y-1/2 text-outline cursor-help" title="Your unique institution identifier">
+                    <span className="material-symbols-outlined text-[18px]">info</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Password Field */}
+            <div className="space-y-xs flex flex-col">
+              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="password">Password *</label>
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  value={values.password}
+                  onChange={updateValue('password')}
+                  className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  className="absolute right-md top-1/2 -translate-y-1/2 text-outline-variant hover:text-on-surface transition-colors bg-transparent border-none cursor-pointer flex items-center"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Password Strength Meter */}
+            <div className="password-meter mt-xs">
+              <div className="password-strength animate-none" data-level={strength}>
+                <div className="password-strength-bars" aria-hidden="true">
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <span key={index} className={index < strength ? 'filled' : ''} />
+                  ))}
+                </div>
+                {strength > 0 ? (
+                  <span className="password-strength-label text-xs font-semibold">{strengthLabels[strength]} password</span>
+                ) : null}
+              </div>
+            </div>
+
+            {/* Confirm Password Field */}
+            <div className="space-y-xs flex flex-col">
+              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="confirm_password">Confirm Password *</label>
+              <div className="relative">
+                <input
+                  id="confirm_password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  placeholder="Re-enter password"
+                  value={values.confirmPassword}
+                  onChange={updateValue('confirmPassword')}
+                  className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                />
+              </div>
+            </div>
+
+            {/* Password Match Status */}
+            <div className="password-meter mt-xs">
+              {values.confirmPassword ? (
+                <p className={`password-match flex items-center gap-xs text-xs font-semibold ${passwordsMatch ? 'text-green-600' : 'text-error'}`}>
+                  {passwordsMatch ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}
+                  {passwordsMatch ? 'Passwords match' : 'Passwords do not match'}
+                </p>
+              ) : null}
+            </div>
+
+            {/* CTA Section */}
+            <div className="pt-md">
               <button
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                type="button"
-                onClick={() => setShowPassword((current) => !current)}
+                type="submit"
+                disabled={submitting}
+                className="w-full py-4 bg-gradient-to-br from-primary to-secondary text-white font-bold text-label-md rounded-2xl shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all duration-150 flex items-center justify-center gap-sm border-none cursor-pointer"
               >
-                {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                {submitting ? (
+                  <>
+                    <span className="animate-spin material-symbols-outlined text-[20px]">sync</span>
+                    <span>Processing...</span>
+                  </>
+                ) : (
+                  <span>{page.submit}</span>
+                )}
               </button>
             </div>
-          </label>
-
-          <label>
-            Confirm Password *
-            <input
-              autoComplete="new-password"
-              placeholder="Re-enter password"
-              type={showPassword ? 'text' : 'password'}
-              value={values.confirmPassword}
-              onChange={updateValue('confirmPassword')}
-            />
-          </label>
-
-          <small>{passwordHelp}</small>
-
-          <button className="primary-button submit-button" disabled={submitting} type="submit">
-            {submitting ? (
-              <>
-                <LoaderCircle aria-hidden="true" />
-                Processing...
-              </>
-            ) : (
-              page.submit
-            )}
-          </button>
-        </form>
-      </section>
-    </main>
+          </form>
+        </div>
+      </main>
+    </div>
   )
 }

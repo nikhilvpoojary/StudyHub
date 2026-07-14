@@ -6,35 +6,12 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore'
 import {
-  Award,
-  BarChart3,
-  BookOpen,
-  Check,
-  Clock,
-  Clipboard,
-  Copy,
-  FileText,
-  GraduationCap,
   LogOut,
-  Pencil,
-  Plus,
-  PlayCircle,
-  Search,
-  School,
-  Target,
-  ToggleLeft,
-  Trash2,
-  UserCheck,
-  UserRoundCheck,
-  Users,
-  X,
   FlaskRound,
   Calculator,
-  ArrowRight,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
-import { StatCard } from '../components/admin/StatCard'
 import { EmptyState, ErrorState, SkeletonGrid } from '../components/common/StateViews'
 import type { UserRole } from '../contexts/authContextValue'
 import { auth, db } from '../firebase/firebase'
@@ -43,6 +20,7 @@ import {
   useStudentProfile,
   useTeacherClasses,
   useTeacherClassMemberships,
+  useSchoolStudents,
   type ClassMembership,
 } from '../hooks/useClassroomData'
 import { useAuth } from '../hooks/useAuth'
@@ -67,9 +45,11 @@ import {
   getTestById,
   prepareQuestions,
   submitQuizAttempt,
+  getAllQuestionsForTest,
   type CourseSubject,
   type PreparedQuestion,
   type QuizQuestion,
+  type CourseTest,
 } from '../services/learning'
 import {
   approveTeacherRequest,
@@ -174,12 +154,19 @@ const getStudentPerformanceRows = (attempts: QuizAttemptRecord[]) => {
 
 function TeacherDashboard() {
   const { user, userProfile } = useAuth()
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'classes' | 'approvals' | 'students' | 'analytics'>('dashboard')
+  const getSidebarBtnClass = (isActive: boolean) =>
+    isActive
+      ? "w-full flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container rounded-xl font-bold shadow-lg transition-transform active:scale-95 border-none cursor-pointer text-left"
+      : "w-full flex items-center gap-3 px-4 py-3 text-tertiary-fixed-dim hover:bg-tertiary-container/20 hover:text-white hover:scale-[1.02] transition-all duration-200 rounded-xl cursor-pointer text-left bg-transparent border-none"
   const [selectedClass, setSelectedClass] = useState(classOptions[0])
   const [createdClassId, setCreatedClassId] = useState('')
   const [schoolName, setSchoolName] = useState('School')
   const [creatingClass, setCreatingClass] = useState(false)
+  const [isDark, setIsDark] = useState(false)
   const teacherId = user?.uid
   const schoolId = userProfile?.schoolId
+  const schoolStudents = useSchoolStudents(schoolId)
   const classes = useTeacherClasses(teacherId, schoolId)
   const pendingStudents = usePendingStudentRequests(schoolId)
   const memberships = useTeacherClassMemberships(teacherId, schoolId)
@@ -233,10 +220,14 @@ function TeacherDashboard() {
     ).size
     const completion = totalTests ? Math.min(100, Math.round((uniqueCompleted / totalTests) * 100)) : 0
 
+    const studentProfile = schoolStudents.records.find((s) => s.studentId === membership.studentId)
+    const email = studentProfile?.email || membership.studentEmail || 'Not available'
+    const fullName = studentProfile?.fullName || membership.studentName || 'Student'
+
     return {
       className: membership.className,
-      email: membership.studentEmail || 'Not available',
-      fullName: membership.studentName || 'Student',
+      email,
+      fullName,
       joinedAt: membership.joinedAt,
       lastActivityAt: membership.lastActivityAt,
       membershipId: membership.id,
@@ -321,236 +312,766 @@ function TeacherDashboard() {
     attendance.error
 
   return (
-    <main className="school-dashboard">
-      <header className="school-dashboard-header">
-        <div className="school-logo large">
-          {userProfile?.fullName.charAt(0).toUpperCase() ?? 'T'}
-        </div>
-        <div className="school-dashboard-title">
-          <p className="eyebrow">Teacher Dashboard</p>
-          <h1>{userProfile?.fullName ?? 'Teacher'}</h1>
-          <dl>
-            <div>
-              <dt>School</dt>
-              <dd>{schoolName}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{userProfile?.email}</dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <span className="status-badge approved">Active</span>
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <button className="secondary-icon-button" type="button" onClick={handleLogout}>
-          <LogOut aria-hidden="true" />
-          Logout
-        </button>
-      </header>
-
-      {firstError ? <ErrorState message={firstError} /> : null}
-
-      <section className="stats-grid">
-        <StatCard icon={School} label="Total Classes" loading={classes.loading} value={classes.records.length} />
-        <StatCard icon={Users} label="Students Joined" loading={memberships.loading} value={memberships.records.length} />
-        <StatCard icon={UserCheck} label="Pending Student Approvals" loading={pendingStudents.loading} value={pendingStudents.records.length} />
-        <StatCard icon={BookOpen} label="Quiz Attempts" loading={quizAttempts.loading} value={quizAttempts.count} />
-        <StatCard icon={BarChart3} label="Average Marks" loading={teacherAttempts.loading} value={`${average(teacherAttempts.records.map((attempt) => attempt.percentage))}%`} />
-        <StatCard icon={Check} label="Attendance" loading={attendance.loading} value={attendance.count} />
-        <StatCard icon={GraduationCap} label="Active Students" loading={memberships.loading} value={new Set(memberships.records.map((membership) => membership.studentId)).size} />
-        <StatCard icon={Target} label="Completion" loading={teacherAttempts.loading} value={`${completionPercentage}%`} />
-      </section>
-
-      <section className="dashboard-section">
-        <div className="page-heading split-heading">
+    <div className={`min-h-screen bg-background text-on-surface flex ${isDark ? 'dark' : ''}`}>
+      <aside className="w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300">
+        <div className="flex items-center gap-3 mb-xl px-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
+            SH
+          </div>
           <div>
-            <p className="eyebrow">Classes</p>
-            <h2>Create Class</h2>
-          </div>
-          <div className="teacher-tools">
-            <select value={selectedClass} onChange={(event) => setSelectedClass(event.target.value)}>
-              {classOptions.map((className) => (
-                <option key={className} value={className}>
-                  {className}
-                </option>
-              ))}
-            </select>
-            <button className="primary-button icon-button" disabled={creatingClass} type="button" onClick={handleCreateClass}>
-              <Plus aria-hidden="true" />
-              {creatingClass ? 'Creating...' : 'Create Class'}
-            </button>
+            <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
+            <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">Teacher Portal</p>
           </div>
         </div>
-        {createdClassId ? (
-          <button className="inline-copy-button strong" type="button" onClick={() => copyClassId(createdClassId)}>
-            <Copy aria-hidden="true" />
-            {createdClassId}
+        <nav className="flex-1 space-y-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className={getSidebarBtnClass(activeTab === 'dashboard')}
+          >
+            <span className="material-symbols-outlined">dashboard</span>
+            <span className="font-label-md text-label-md">Dashboard</span>
           </button>
-        ) : null}
-        {classes.loading ? <SkeletonGrid items={2} /> : null}
-        {!classes.loading && classes.records.length === 0 ? <EmptyState message="No classes created yet." /> : null}
-        {classes.records.length > 0 ? (
-          <section className="table-card">
-            {classes.records.map((classRecord) => (
-              <article className="table-row class-row" key={classRecord.classId}>
-                <div>
-                  <strong>{classRecord.className}</strong>
-                  <span>{classRecord.classId}</span>
-                </div>
-                <span className="status-badge approved">{classRecord.status}</span>
-                <time>{formatTimestamp(classRecord.createdAt)}</time>
-                <button className="secondary-icon-button" type="button" onClick={() => copyClassId(classRecord.classId)}>
-                  <Copy aria-hidden="true" />
-                  Copy Class ID
-                </button>
-              </article>
-            ))}
-          </section>
-        ) : null}
-      </section>
-
-      <section className="dashboard-section">
-        <div className="page-heading">
-          <p className="eyebrow">Approval Queue</p>
-          <h2>Student Approval Requests</h2>
+          <button
+            type="button"
+            onClick={() => setActiveTab('classes')}
+            className={getSidebarBtnClass(activeTab === 'classes')}
+          >
+            <span className="material-symbols-outlined">school</span>
+            <span className="font-label-md text-label-md">Manage Classes</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('approvals')}
+            className={getSidebarBtnClass(activeTab === 'approvals')}
+          >
+            <span className="material-symbols-outlined">person_add</span>
+            <span className="font-label-md text-label-md">Student Requests</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('students')}
+            className={getSidebarBtnClass(activeTab === 'students')}
+          >
+            <span className="material-symbols-outlined">group</span>
+            <span className="font-label-md text-label-md">Joined Students</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('analytics')}
+            className={getSidebarBtnClass(activeTab === 'analytics')}
+          >
+            <span className="material-symbols-outlined">analytics</span>
+            <span className="font-label-md text-label-md">Performance</span>
+          </button>
+        </nav>
+        <div className="mt-auto border-t border-white/10 pt-lg">
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 bg-transparent text-error hover:bg-error/10 rounded-xl font-bold transition-all border-none text-left cursor-pointer"
+          >
+            <span className="material-symbols-outlined">logout</span>
+            <span className="font-label-md text-label-md">Logout</span>
+          </button>
         </div>
-        {pendingStudents.loading ? <SkeletonGrid items={2} /> : null}
-        {!pendingStudents.loading && pendingStudents.records.length === 0 ? <EmptyState message="No pending student requests." /> : null}
-        <div className="school-grid">
-          {pendingStudents.records.map((request) => (
-            <article className="school-card" key={request.id}>
-              <div className="school-card-header">
-                <div className="school-logo">{request.fullName.charAt(0).toUpperCase()}</div>
-                <span className="status-badge pending">Pending</span>
-              </div>
-              <h3>{request.fullName}</h3>
-              <dl>
-                <div>
-                  <dt>Email</dt>
-                  <dd>{request.email}</dd>
-                </div>
-                <div>
-                  <dt>Requested Date</dt>
-                  <dd>{formatTimestamp(request.requestedDate)}</dd>
-                </div>
-              </dl>
-              <div className="card-actions two-actions">
-                <button type="button" onClick={() => approveStudent(request.id)}>
-                  <Check aria-hidden="true" />
-                  Approve
-                </button>
-                <button type="button" onClick={() => rejectStudent(request.id)}>
-                  <X aria-hidden="true" />
-                  Reject
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      </aside>
 
-      <section className="dashboard-section">
-        <div className="page-heading">
-          <p className="eyebrow">Classrooms</p>
-          <h2>Joined Students</h2>
-        </div>
-        {memberships.loading ? <SkeletonGrid items={2} /> : null}
-        {!memberships.loading && studentRows.length === 0 ? <EmptyState message="No students have joined your classes yet." /> : null}
-        {studentRows.length > 0 ? (
-          <section className="table-card">
-            <header className="table-row student-row table-header-row" style={{ fontWeight: 'bold', background: 'rgba(0, 0, 0, 0.02)', borderBottom: '2px solid var(--line)' }}>
-              <div>Student</div>
-              <div>Class</div>
-              <div>Joined Date</div>
-              <div>Quiz Attempts</div>
-              <div>Average Score</div>
-              <div>Latest Score</div>
-              <div>Completion %</div>
-            </header>
-            {studentRows.map((student) => (
-              <article className="table-row student-row" key={student.membershipId}>
-                <div>
-                  <strong>{student.fullName}</strong>
-                  <span>{student.email}</span>
-                </div>
-                <span>{student.className}</span>
-                <time>{formatTimestamp(student.joinedAt)}</time>
-                <span>{student.quizAttempts} attempts</span>
-                <span>{student.averageScore}</span>
-                <span>{student.latestScore}</span>
-                <span>{student.completion}</span>
-              </article>
-            ))}
-          </section>
-        ) : null}
-      </section>
-
-      <section className="dashboard-section">
-        <div className="page-heading split-heading">
-          <div>
-            <p className="eyebrow">Learning Analytics</p>
-            <h2>Student Performance</h2>
+      <div className="flex-1 ml-[280px] min-h-screen bg-background flex flex-col">
+        <header className="flex justify-between items-center h-16 px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
+          <div className="flex items-center gap-md">
+            <div>
+              <span className="text-[12px] text-on-surface-variant font-semibold">Welcome back,</span>
+              <h2 className="font-headline-md text-on-surface font-extrabold text-[18px] leading-tight">{userProfile?.fullName ?? 'Teacher'}</h2>
+            </div>
           </div>
-          <span className="status-badge approved">{teacherAttempts.records.length} Attempts</span>
-        </div>
-        {teacherAttempts.loading ? <SkeletonGrid items={2} /> : null}
-        {!teacherAttempts.loading && teacherAttempts.records.length === 0 ? (
-          <EmptyState message="No test attempts submitted yet." />
-        ) : null}
-        {teacherAttempts.records.length > 0 ? (
-          <div className="learning-analytics-grid">
-            <article className="learning-panel">
-              <h3>Recent Test Attempts</h3>
-              <div className="mini-list">
-                {teacherAttempts.records.slice(0, 5).map((attempt) => (
-                  <div key={attempt.id}>
-                    <strong>{attempt.studentName}</strong>
-                    <span>{attempt.subject} · {attempt.testTitle} · {attempt.percentage}%</span>
-                  </div>
-                ))}
+          <div className="flex items-center gap-xl flex-1 justify-end">
+            <div className="relative w-64 search-box">
+              <input
+                className="bg-surface-container-low border border-outline-variant/20 rounded-xl pl-4 pr-10 py-md w-full focus:ring-2 focus:ring-primary/50 transition-all font-body-md text-body-md text-on-surface shadow-sm h-10"
+                placeholder="Search data..."
+                type="text"
+              />
+              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+            </div>
+            <div className="topbar-actions">
+              <button className="w-10 h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center relative border-none bg-transparent cursor-pointer">
+                <span className="material-symbols-outlined">notifications</span>
+                <span className="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsDark((current) => !current)}
+                className="w-10 h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
+              >
+                <span className="material-symbols-outlined">{isDark ? 'sun' : 'dark_mode'}</span>
+              </button>
+              <div className="avatar flex items-center justify-center animate-none" aria-label="Teacher avatar">
+                {(userProfile?.fullName || 'T').charAt(0).toUpperCase()}
               </div>
-            </article>
-            <article className="learning-panel">
-              <h3>Weak Students</h3>
-              <div className="mini-list">
-                {(weakStudents.length ? weakStudents : studentPerformanceRows.slice(-3)).map((student) => (
-                  <div key={student.studentId}>
-                    <strong>{student.studentName}</strong>
-                    <span>{student.average}% average · {student.attempts} attempts</span>
-                  </div>
-                ))}
-              </div>
-            </article>
-            <article className="learning-panel">
-              <h3>Strong Students</h3>
-              <div className="mini-list">
-                {(strongStudents.length ? strongStudents : studentPerformanceRows.slice(0, 3)).map((student) => (
-                  <div key={student.studentId}>
-                    <strong>{student.studentName}</strong>
-                    <span>{student.average}% average · {student.attempts} attempts</span>
-                  </div>
-                ))}
-              </div>
-            </article>
-            <article className="learning-panel">
-              <h3>Subject Performance</h3>
-              <div className="mini-list">
-                {subjectAverages.map((subject) => (
-                  <div key={subject.subject}>
-                    <strong>{subject.subject}</strong>
-                    <span>{subject.average}% average</span>
-                  </div>
-                ))}
-              </div>
-            </article>
+            </div>
           </div>
-        ) : null}
-      </section>
-    </main>
+        </header>
+
+        <main className="p-xl min-h-[calc(100vh-64px)] flex flex-col">
+          {firstError ? <ErrorState message={firstError} /> : null}
+
+          {activeTab === 'dashboard' && (
+            <>
+              <div className="mb-xl flex justify-between items-end">
+                <div>
+                  <p className="text-primary font-bold text-label-md tracking-widest uppercase mb-xs text-xs">Realtime Overview</p>
+                  <h1 className="font-display-lg text-display-lg text-on-surface font-extrabold text-3xl">Dashboard</h1>
+                </div>
+                <div className="text-right">
+                  <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Current School</p>
+                  <p className="font-bold text-primary mt-1">{schoolName}</p>
+                </div>
+              </div>
+
+              {/* Bento Grid Stats */}
+              <section className="stats-grid mb-xl">
+                <div className="glass-card rounded-[24px] p-lg flex items-center gap-lg shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] hover:scale-[1.02] transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg shadow-primary/20">
+                    <span className="material-symbols-outlined text-[28px]">school</span>
+                  </div>
+                  <div>
+                    <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Total Classes</p>
+                    <p className="font-headline-lg text-3xl font-extrabold text-on-surface mt-1">{classes.records.length}</p>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-[24px] p-lg flex items-center gap-lg shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] hover:scale-[1.02] transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-secondary/10 flex items-center justify-center text-secondary shadow-lg">
+                    <span className="material-symbols-outlined text-[28px]">group</span>
+                  </div>
+                  <div>
+                    <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Students Joined</p>
+                    <p className="font-headline-lg text-3xl font-extrabold text-on-surface mt-1">{memberships.records.length}</p>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-[24px] p-lg flex items-center gap-lg shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] hover:scale-[1.02] transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-600 shadow-lg">
+                    <span className="material-symbols-outlined text-[28px]">person_add</span>
+                  </div>
+                  <div>
+                    <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Pending Approvals</p>
+                    <p className="font-headline-lg text-3xl font-extrabold text-on-surface mt-1">{pendingStudents.records.length}</p>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-[24px] p-lg flex items-center gap-lg shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] hover:scale-[1.02] transition-transform">
+                  <div className="w-14 h-14 rounded-2xl bg-surface-tint/10 flex items-center justify-center text-surface-tint shadow-lg">
+                    <span className="material-symbols-outlined text-[28px]">quiz</span>
+                  </div>
+                  <div>
+                    <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Quiz Attempts</p>
+                    <p className="font-headline-lg text-3xl font-extrabold text-on-surface mt-1">{quizAttempts.count}</p>
+                  </div>
+                </div>
+              </section>
+
+              {/* Secondary Stat Row */}
+              <section className="stats-grid mb-xl">
+                <div className="glass-card rounded-2xl p-lg shadow-sm border-l-4 border-primary">
+                  <div className="flex justify-between items-start mb-md">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Average Marks</p>
+                    <span className="material-symbols-outlined text-primary">trending_up</span>
+                  </div>
+                  <div className="flex items-baseline gap-xs">
+                    <span className="font-headline-lg text-2xl font-extrabold text-on-surface">
+                      {teacherAttempts.records.length ? `${Math.round(teacherAttempts.records.reduce((sum, a) => sum + a.percentage, 0) / teacherAttempts.records.length)}%` : '0%'}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-surface-container-high rounded-full mt-md overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-br from-primary to-secondary transition-all"
+                      style={{ width: `${teacherAttempts.records.length ? Math.round(teacherAttempts.records.reduce((sum, a) => sum + a.percentage, 0) / teacherAttempts.records.length) : 0}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-2xl p-lg shadow-sm border-l-4 border-secondary">
+                  <div className="flex justify-between items-start mb-md">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Attendance</p>
+                    <span className="material-symbols-outlined text-secondary">check_circle</span>
+                  </div>
+                  <div className="flex items-baseline gap-xs">
+                    <span className="font-headline-lg text-2xl font-extrabold text-on-surface">{attendance.count}</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-surface-container-high rounded-full mt-md overflow-hidden">
+                    <div className="h-full bg-secondary transition-all" style={{ width: `${attendance.count ? 100 : 0}%` }}></div>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-2xl p-lg shadow-sm border-l-4 border-tertiary">
+                  <div className="flex justify-between items-start mb-md">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Active Students</p>
+                    <span className="material-symbols-outlined text-tertiary">visibility</span>
+                  </div>
+                  <div className="flex items-baseline gap-xs">
+                    <span className="font-headline-lg text-2xl font-extrabold text-on-surface">
+                      {new Set(memberships.records.map((membership) => membership.studentId)).size}
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-surface-container-high rounded-full mt-md overflow-hidden">
+                    <div className="h-full bg-tertiary transition-all" style={{ width: '100%' }}></div>
+                  </div>
+                </div>
+
+                <div className="glass-card rounded-2xl p-lg shadow-sm border-l-4 border-surface-tint">
+                  <div className="flex justify-between items-start mb-md">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Completion</p>
+                    <span className="material-symbols-outlined text-surface-tint">bolt</span>
+                  </div>
+                  <div className="flex items-baseline gap-xs">
+                    <span className="font-headline-lg text-2xl font-extrabold text-on-surface">{completionPercentage}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-surface-container-high rounded-full mt-md overflow-hidden">
+                    <div className="h-full bg-surface-tint transition-all" style={{ width: `${completionPercentage}%` }}></div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Profile details */}
+              <div className="glass-card rounded-[24px] overflow-hidden shadow-lg border-white/40 mb-xl">
+                <div className="px-xl py-lg border-b border-outline-variant/20 flex justify-between items-center bg-surface-container-low/30">
+                  <div>
+                    <p className="text-primary font-bold text-label-md tracking-widest uppercase mb-xs text-xs">Profile Details</p>
+                    <h3 className="font-headline-md text-headline-md font-extrabold text-on-surface">Teacher Information</h3>
+                  </div>
+                </div>
+                <div className="p-xl grid grid-cols-1 md:grid-cols-3 gap-xl">
+                  <div className="space-y-sm">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">School</p>
+                    <div className="flex items-center gap-md">
+                      <span className="material-symbols-outlined text-primary text-[20px]">location_city</span>
+                      <p className="font-body-lg text-body-lg text-on-surface font-semibold">{schoolName}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-sm">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Email</p>
+                    <div className="flex items-center gap-md">
+                      <span className="material-symbols-outlined text-primary text-[20px]">mail</span>
+                      <p className="font-body-lg text-body-lg text-on-surface font-semibold">{userProfile?.email}</p>
+                    </div>
+                  </div>
+                  <div className="space-y-sm">
+                    <p className="text-on-surface-variant text-label-md font-bold uppercase tracking-wider text-xs">Status</p>
+                    <div className="flex items-center gap-md">
+                      <span className="px-md py-xs bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-full font-bold text-label-md flex items-center gap-xs text-xs">
+                        <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                        Active
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Decorative Element */}
+              <div className="mt-xl h-64 rounded-[24px] relative overflow-hidden glass-card flex items-center justify-center p-xl">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary to-secondary opacity-5 rounded-full blur-[60px] animate-pulse"></div>
+                <div className="relative z-10 text-center max-w-lg flex flex-col items-center">
+                  <h4 className="font-headline-md text-headline-md font-extrabold text-on-surface mb-md">Unlock your full teaching potential</h4>
+                  <p className="text-on-surface-variant text-body-md mb-xl max-w-md">StudyHub provides advanced tools to track student growth and streamline your classroom management.</p>
+                  <div className="flex justify-center gap-lg">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('classes')}
+                      className="px-xl py-md bg-gradient-to-br from-primary to-secondary text-white rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-transform border-none cursor-pointer"
+                    >
+                      Create New Class
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('analytics')}
+                      className="px-xl py-md bg-surface-container text-on-surface rounded-xl font-bold hover:bg-surface-container-high transition-all border-none cursor-pointer"
+                    >
+                      View Reports
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'classes' && (
+            <>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md mb-xl">
+                <div>
+                  <p className="font-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">Class Administration</p>
+                  <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Manage Classes</h2>
+                </div>
+                <div className="flex items-center gap-md w-full sm:w-auto">
+                  <div className="relative flex-1 sm:flex-initial">
+                    <select
+                      value={selectedClass}
+                      onChange={(event) => setSelectedClass(event.target.value)}
+                      className="appearance-none bg-surface-container-low border border-outline-variant/20 rounded-xl pl-4 pr-10 py-2 font-label-md text-on-surface-variant focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer h-12 min-w-[140px]"
+                    >
+                      {classOptions.map((className) => (
+                        <option key={className} value={className}>
+                          {className}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-on-surface-variant">expand_more</span>
+                  </div>
+                  <button
+                    disabled={creatingClass}
+                    onClick={handleCreateClass}
+                    className="bg-gradient-to-br from-primary to-secondary text-white font-bold px-xl py-md rounded-xl flex items-center gap-sm hover:scale-[1.02] active:scale-[0.98] transition-all shadow-lg shadow-primary/20 border-none cursor-pointer h-12"
+                  >
+                    <span className="material-symbols-outlined text-[20px]">add</span>
+                    {creatingClass ? 'Creating...' : 'Create Class'}
+                  </button>
+                </div>
+              </div>
+
+              {createdClassId ? (
+                <div className="mb-lg p-md bg-primary-container/20 border border-primary/20 rounded-2xl flex items-center justify-between">
+                  <p className="font-label-md text-on-surface font-semibold text-sm">
+                    New Class Created! Class ID: <span className="font-mono text-primary font-bold">{createdClassId}</span>
+                  </p>
+                  <button
+                    onClick={() => copyClassId(createdClassId)}
+                    className="px-4 py-2 bg-primary text-white rounded-xl font-bold flex items-center gap-sm border-none cursor-pointer hover:bg-primary-hover transition-colors text-sm"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">content_copy</span>
+                    Copy Code
+                  </button>
+                </div>
+              ) : null}
+
+              {classes.loading ? <SkeletonGrid items={2} /> : null}
+
+              {!classes.loading && classes.records.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-xl text-center glass-card rounded-[24px] min-h-[300px]">
+                  <span className="material-symbols-outlined text-5xl text-primary/30 mb-2">school</span>
+                  <h4 className="font-headline-md text-on-surface font-extrabold">No classes created yet</h4>
+                  <p className="font-body-md text-on-surface-variant text-sm mt-1">Select a grade above and click "Create Class" to get started.</p>
+                </div>
+              ) : null}
+
+              {classes.records.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+                  {classes.records.map((classRecord) => {
+                    const studentCount = memberships.records.filter(m => m.className === classRecord.className).length
+                    return (
+                      <div className="glass-card rounded-[24px] p-lg overflow-hidden relative group flex flex-col justify-between min-h-[220px]" key={classRecord.classId}>
+                        <div className="absolute -right-10 -top-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl group-hover:bg-primary/10 transition-colors"></div>
+                        <div>
+                          <div className="flex justify-between items-start mb-md">
+                            <div className="w-12 h-12 rounded-2xl bg-primary-container/10 flex items-center justify-center text-primary">
+                              <span className="material-symbols-outlined text-[24px]">school</span>
+                            </div>
+                            <span className="bg-emerald-500/10 text-emerald-600 px-3 py-1 rounded-full text-xs font-extrabold uppercase">Active</span>
+                          </div>
+                          <h3 className="font-headline-md text-on-surface font-extrabold text-[18px] group-hover:text-primary transition-colors">{classRecord.className}</h3>
+                          <p className="font-body-md text-on-surface-variant text-sm mt-1">ID: {classRecord.classId}</p>
+                        </div>
+                        <div className="mt-lg pt-md border-t border-outline-variant/10 flex items-center justify-between">
+                          <span className="text-sm font-semibold text-on-surface-variant flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-[16px]">group</span>
+                            {studentCount} {studentCount === 1 ? 'student' : 'students'}
+                          </span>
+                          <button
+                            onClick={() => copyClassId(classRecord.classId)}
+                            className="px-3 py-1.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl flex items-center gap-1 border border-outline-variant/20 transition-transform cursor-pointer font-bold text-xs"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                            Copy ID
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </>
+          )}
+
+          {activeTab === 'approvals' && (
+            <>
+              <div className="flex justify-between items-end mb-xl">
+                <div>
+                  <nav className="flex items-center gap-xs text-on-surface-variant mb-xs">
+                    <span className="font-label-md text-xs font-semibold">Teacher Dashboard</span>
+                    <span className="material-symbols-outlined text-[14px]">chevron_right</span>
+                    <span className="font-label-md text-xs font-semibold text-primary">Requests Queue</span>
+                  </nav>
+                  <h3 className="font-headline-lg text-on-surface font-extrabold text-2xl">Approval Workflow</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="flex items-center gap-sm px-xl py-md font-bold text-primary border border-primary/20 rounded-xl hover:bg-primary/5 transition-all bg-transparent cursor-pointer text-sm"
+                >
+                  <span className="material-symbols-outlined">sync</span>
+                  Check for Updates
+                </button>
+              </div>
+
+              {pendingStudents.loading ? <SkeletonGrid items={2} /> : null}
+
+              {!pendingStudents.loading && pendingStudents.records.length === 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+                  <div className="lg:col-span-3 glass-card rounded-[24px] p-xl flex flex-col items-center justify-center min-h-[400px] text-center">
+                    <div className="relative mb-lg">
+                      <div className="w-32 h-32 bg-primary/5 rounded-full blur-2xl absolute inset-0 -z-10 animate-pulse"></div>
+                      <div className="w-24 h-24 bg-surface-container rounded-3xl flex items-center justify-center shadow-sm">
+                        <span className="material-symbols-outlined text-4xl text-primary/40">inbox_customize</span>
+                      </div>
+                      <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white dark:bg-surface-container-highest rounded-full flex items-center justify-center shadow-md">
+                        <span className="material-symbols-outlined text-green-500 text-[18px]">check_circle</span>
+                      </div>
+                    </div>
+                    <h4 className="font-headline-md text-on-surface font-extrabold text-[20px] mb-xs">Inbox Zero</h4>
+                    <p className="text-on-surface-variant font-body-lg text-sm max-w-sm mb-lg">
+                      You're all caught up! No pending student requests are waiting for your approval at this moment.
+                    </p>
+                    <div className="flex gap-md">
+                      <button
+                        onClick={() => setActiveTab('analytics')}
+                        className="px-xl py-md bg-gradient-to-br from-primary to-secondary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] transition-all border-none cursor-pointer text-sm"
+                      >
+                        Explore Class Analytics
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                    <div className="flex items-center justify-between">
+                      <span className="p-sm bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-xl">
+                        <span className="material-symbols-outlined">history</span>
+                      </span>
+                      <span className="text-xs font-semibold text-on-surface-variant">Last 7 Days</span>
+                    </div>
+                    <div>
+                      <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider text-xs">Processed Requests</p>
+                      <p className="font-display-lg text-2xl font-extrabold text-on-surface mt-1">{memberships.records.length}</p>
+                    </div>
+                  </div>
+
+                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                    <div className="flex items-center justify-between">
+                      <span className="p-sm bg-purple-100 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-xl">
+                        <span className="material-symbols-outlined">timer</span>
+                      </span>
+                      <span className="text-xs font-semibold text-on-surface-variant">Response Time</span>
+                    </div>
+                    <div>
+                      <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider text-xs">Average Approval</p>
+                      <p className="font-display-lg text-2xl font-extrabold text-on-surface mt-1">4.2h</p>
+                    </div>
+                  </div>
+
+                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                    <div className="flex items-center justify-between">
+                      <span className="p-sm bg-orange-100 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-xl">
+                        <span className="material-symbols-outlined">group</span>
+                      </span>
+                      <span className="text-xs font-semibold text-on-surface-variant">Class Capacity</span>
+                    </div>
+                    <div className="w-full">
+                      <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider text-xs">Total Students</p>
+                      <p className="font-display-lg text-2xl font-extrabold text-on-surface mt-1 mb-2">{memberships.records.length}</p>
+                      <div className="h-1.5 w-full bg-surface-container rounded-full overflow-hidden">
+                        <div className="h-full bg-gradient-to-br from-primary to-secondary rounded-full" style={{ width: `${Math.min(100, (memberships.records.length / 200) * 100)}%` }}></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {!pendingStudents.loading && pendingStudents.records.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
+                  {pendingStudents.records.map((request) => (
+                    <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[220px]" key={request.id}>
+                      <div>
+                        <div className="flex justify-between items-start mb-md">
+                          <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary font-bold text-lg">
+                            {request.fullName.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="bg-amber-500/10 text-amber-600 px-3 py-1 rounded-full text-xs font-extrabold uppercase">Pending</span>
+                        </div>
+                        <h4 className="font-headline-md text-on-surface font-extrabold text-[16px]">{request.fullName}</h4>
+                        <p className="text-on-surface-variant text-xs mt-1">{request.email}</p>
+                        <p className="text-on-surface-variant text-xs mt-2 font-semibold">Requested: {formatTimestamp(request.requestedDate)}</p>
+                      </div>
+                      <div className="mt-lg pt-md border-t border-outline-variant/10 grid grid-cols-2 gap-md">
+                        <button
+                          type="button"
+                          onClick={() => approveStudent(request.id)}
+                          className="py-2.5 bg-gradient-to-br from-primary to-secondary text-white font-bold rounded-xl flex items-center justify-center gap-xs border-none cursor-pointer text-xs hover:scale-[1.02] transition-transform shadow-md shadow-primary/10"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">check</span>
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => rejectStudent(request.id)}
+                          className="py-2.5 bg-error/10 hover:bg-error/20 text-error font-bold rounded-xl flex items-center justify-center gap-xs border-none cursor-pointer text-xs hover:scale-[1.02] transition-transform"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">close</span>
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
+
+          {activeTab === 'students' && (
+            <>
+              <div className="mb-xl">
+                <span className="text-primary font-bold uppercase tracking-widest text-[12px] mb-xs block">Directory</span>
+                <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Joined Students</h2>
+                <p className="text-on-surface-variant font-body-md text-sm mt-1">Detailed directory of active learners currently enrolled in your curriculum.</p>
+              </div>
+
+              {/* Bento stats row */}
+              <div className="grid grid-cols-12 gap-lg mb-xl">
+                <div className="col-span-12 lg:col-span-8 glass-card rounded-[24px] p-lg flex flex-col sm:flex-row justify-between items-center gap-lg">
+                  <div className="flex flex-wrap items-center gap-xl">
+                    <div className="flex flex-col">
+                      <span className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Total Students</span>
+                      <span className="font-display-lg text-4xl font-extrabold text-primary mt-1">{studentRows.length}</span>
+                    </div>
+                    <div className="hidden sm:block h-12 w-[1px] bg-outline-variant/20"></div>
+                    <div className="flex flex-col">
+                      <span className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Avg. Progress</span>
+                      <span className="font-display-lg text-4xl font-extrabold text-secondary mt-1">
+                        {studentRows.length ? `${Math.round(studentRows.reduce((sum, r) => sum + parseInt(r.averageScore), 0) / studentRows.length)}%` : '0%'}
+                      </span>
+                    </div>
+                    <div className="hidden sm:block h-12 w-[1px] bg-outline-variant/20"></div>
+                    <div className="flex flex-col">
+                      <span className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Completion</span>
+                      <span className="font-display-lg text-4xl font-extrabold text-tertiary mt-1">{completionPercentage}%</span>
+                    </div>
+                  </div>
+                  <div className="flex items-end gap-1.5 h-16">
+                    <div className="w-2.5 bg-primary/20 h-6 rounded-full"></div>
+                    <div className="w-2.5 bg-primary/40 h-10 rounded-full"></div>
+                    <div className="w-2.5 bg-primary/60 h-14 rounded-full"></div>
+                    <div className="w-2.5 bg-primary h-12 rounded-full"></div>
+                    <div className="w-2.5 bg-primary/30 h-8 rounded-full"></div>
+                  </div>
+                </div>
+
+                <div className="col-span-12 lg:col-span-4 glass-card rounded-[24px] p-lg bg-primary-container text-on-primary-container relative overflow-hidden flex flex-col justify-center min-h-[120px]">
+                  <div className="relative z-10">
+                    <h4 className="font-headline-md text-on-primary-container font-extrabold text-lg">Growth Report</h4>
+                    <p className="font-body-md text-sm opacity-80 mt-1">Your student base grew by 12% this month.</p>
+                  </div>
+                  <span className="material-symbols-outlined absolute -right-6 -bottom-6 text-[100px] opacity-10">trending_up</span>
+                </div>
+              </div>
+
+              {memberships.loading ? <SkeletonGrid items={2} /> : null}
+
+              {!memberships.loading && studentRows.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-xl text-center glass-card rounded-[24px] min-h-[300px]">
+                  <span className="material-symbols-outlined text-5xl text-primary/30 mb-2">group</span>
+                  <h4 className="font-headline-md text-on-surface font-extrabold">No students joined yet</h4>
+                  <p className="font-body-md text-on-surface-variant text-sm mt-1">Once students enter your class codes, they will show up here.</p>
+                </div>
+              ) : null}
+
+              {studentRows.length > 0 ? (
+                <div className="glass-card rounded-[24px] overflow-hidden border border-outline-variant/10">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-surface-container-low/50">
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider">Student Name</th>
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider">Class</th>
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider font-bold">Joined Date</th>
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider">Test Attempts</th>
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider">Avg. Score</th>
+                          <th className="px-lg py-lg font-label-md text-on-surface-variant text-[12px] uppercase font-bold tracking-wider">Completion</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/10">
+                        {studentRows.map((student) => {
+                          const avgVal = parseInt(student.averageScore) || 0
+                          const completionVal = parseInt(student.completion) || 0
+                          return (
+                            <tr className="hover:bg-surface-container-lowest transition-colors group" key={student.membershipId}>
+                              <td className="px-lg py-lg">
+                                <div className="flex items-center gap-md">
+                                  <div className="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary font-bold">
+                                    {student.fullName.charAt(0).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="font-label-md text-on-surface font-extrabold text-sm">{student.fullName}</p>
+                                    <p className="text-xs text-on-surface-variant">{student.email}</p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-lg py-lg text-sm text-on-surface font-semibold">{student.className}</td>
+                              <td className="px-lg py-lg text-sm text-on-surface">{formatTimestamp(student.joinedAt)}</td>
+                              <td className="px-lg py-lg">
+                                <span className="px-3 py-1 bg-surface-container text-primary rounded-full text-xs font-bold">{student.quizAttempts} attempts</span>
+                              </td>
+                              <td className="px-lg py-lg">
+                                <div className="flex items-center gap-sm">
+                                  <div className="w-16 h-2 bg-surface-container rounded-full overflow-hidden">
+                                    <div className={`h-full ${avgVal < 50 ? 'bg-error' : 'bg-primary'}`} style={{ width: `${avgVal}%` }}></div>
+                                  </div>
+                                  <span className={`text-xs font-bold ${avgVal < 50 ? 'text-error' : 'text-primary'}`}>{student.averageScore}</span>
+                                </div>
+                              </td>
+                              <td className="px-lg py-lg">
+                                <div className="flex items-center gap-sm">
+                                  <div className="w-16 h-2 bg-surface-container rounded-full overflow-hidden">
+                                    <div className="h-full bg-gradient-to-r from-primary to-secondary" style={{ width: `${completionVal}%` }}></div>
+                                  </div>
+                                  <span className="text-xs font-bold text-on-surface">{student.completion}</span>
+                                </div>
+                              </td>
+                            </tr>
+                          )
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
+
+          {activeTab === 'analytics' && (
+            <>
+              <div className="flex justify-between items-center mb-xl">
+                <div>
+                  <p className="font-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">Learning Analytics</p>
+                  <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Student Performance</h2>
+                </div>
+                <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-extrabold">{teacherAttempts.records.length} Attempts</span>
+              </div>
+
+              {teacherAttempts.loading ? <SkeletonGrid items={2} /> : null}
+
+              {!teacherAttempts.loading && teacherAttempts.records.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-xl text-center glass-card rounded-[24px] min-h-[300px]">
+                  <span className="material-symbols-outlined text-5xl text-primary/30 mb-2">analytics</span>
+                  <h4 className="font-headline-md text-on-surface font-extrabold">No test attempts submitted yet</h4>
+                  <p className="font-body-md text-on-surface-variant text-sm mt-1">Once students complete quizzes, performance data will populate here.</p>
+                </div>
+              ) : null}
+
+              {teacherAttempts.records.length > 0 ? (
+                <div className="grid grid-cols-12 gap-lg">
+                  <div className="col-span-12 lg:col-span-8 glass-card rounded-[24px] p-lg flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-center mb-lg">
+                        <h3 className="font-headline-md text-on-surface font-extrabold text-lg">Recent Test Attempts</h3>
+                        <span className="px-3 py-1 bg-secondary/10 text-secondary rounded-full text-xs font-bold">Last 7 Days</span>
+                      </div>
+                      <div className="space-y-md">
+                        {teacherAttempts.records.slice(0, 5).map((attempt) => (
+                          <div className="flex items-center justify-between p-md bg-surface-container-low/40 rounded-2xl border border-outline-variant/10 hover:bg-surface-container-low/80 transition-colors" key={attempt.id}>
+                            <div className="flex items-center gap-md">
+                              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold">
+                                {attempt.studentName.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <h4 className="font-label-md text-on-surface font-bold text-sm">{attempt.studentName}</h4>
+                                <p className="text-xs text-on-surface-variant font-semibold">{attempt.subject} · {attempt.testTitle}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <span className="text-lg font-extrabold text-primary">{attempt.percentage}%</span>
+                              <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider">{attempt.percentage >= 80 ? 'Top Tier' : attempt.percentage >= 50 ? 'Average' : 'Critical'}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="col-span-12 lg:col-span-4 glass-card rounded-[24px] p-lg flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-sm mb-lg">
+                        <span className="material-symbols-outlined text-primary">book</span>
+                        <h3 className="text-on-surface font-extrabold text-lg">Subject Performance</h3>
+                      </div>
+                      <div className="space-y-lg">
+                        {subjectAverages.map((subject) => (
+                          <div key={subject.subject}>
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-sm font-bold text-on-surface">{subject.subject}</span>
+                              <span className={`text-xs font-bold ${subject.average < 50 ? 'text-error' : 'text-primary'}`}>{subject.average}% Avg</span>
+                            </div>
+                            <div className="h-2 w-full bg-surface-container rounded-full overflow-hidden">
+                              <div className={`h-full ${subject.average < 50 ? 'bg-error' : 'bg-primary'}`} style={{ width: `${subject.average}%` }}></div>
+                            </div>
+                            {subject.average < 50 && (
+                              <p className="text-[10px] text-error mt-1 flex items-center gap-0.5">
+                                <span className="material-symbols-outlined text-[12px]">warning</span> Critical Attention Required
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="col-span-12 lg:col-span-6 glass-card rounded-[24px] p-lg flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-sm mb-lg">
+                        <div className="w-10 h-10 rounded-full bg-error/10 flex items-center justify-center text-error">
+                          <span className="material-symbols-outlined">trending_down</span>
+                        </div>
+                        <h3 className="text-on-surface font-extrabold text-lg">Weak Students</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-md">
+                        {(weakStudents.length ? weakStudents : studentPerformanceRows.slice(-2)).map((student) => (
+                          <div className="p-md rounded-2xl bg-surface-container-low/40 border border-outline-variant/10 flex flex-col items-center text-center" key={student.studentId}>
+                            <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center text-error font-extrabold text-sm mb-2 border border-error/20">
+                              {student.studentName.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-sm font-extrabold text-on-surface">{student.studentName}</span>
+                            <span className="text-xs text-error font-bold mt-1">{student.average}% Proficiency</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="col-span-12 lg:col-span-6 glass-card rounded-[24px] p-lg flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-sm mb-lg">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                          <span className="material-symbols-outlined">star</span>
+                        </div>
+                        <h3 className="text-on-surface font-extrabold text-lg">Strong Students</h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-md">
+                        {(strongStudents.length ? strongStudents : studentPerformanceRows.slice(0, 2)).map((student) => (
+                          <div className="p-md rounded-2xl bg-surface-container-low/40 border border-outline-variant/10 flex flex-col items-center text-center" key={student.studentId}>
+                            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-extrabold text-sm mb-2 border border-primary/20">
+                              {student.studentName.charAt(0).toUpperCase()}
+                            </div>
+                            <span className="text-sm font-extrabold text-on-surface">{student.studentName}</span>
+                            <span className="text-xs text-primary font-bold mt-1">{student.average}% Proficiency</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   )
 }
 
@@ -576,6 +1097,30 @@ function StudentDashboard() {
   const [remainingSeconds, setRemainingSeconds] = useState(testDurationSeconds)
   const [submittingQuiz, setSubmittingQuiz] = useState(false)
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null)
+
+  const [teacherProfile, setTeacherProfile] = useState<{ fullName: string } | null>(null)
+
+  useEffect(() => {
+    const teacherId = joinedClass?.teacherId
+    if (!teacherId) {
+      setTeacherProfile(null)
+      return
+    }
+
+    const unsubscribe = onSnapshot(
+      doc(db, 'teachers', teacherId),
+      (snapshot) => {
+        if (snapshot.exists()) {
+          setTeacherProfile(snapshot.data() as { fullName: string })
+        }
+      },
+      (error) => {
+        console.error('Error loading teacher profile:', error)
+      },
+    )
+
+    return unsubscribe
+  }, [joinedClass?.teacherId])
 
   // Sub-navigation state
   const [activeTab, setActiveTab] = useState<'dashboard' | 'courses' | 'analytics' | 'profile'>('dashboard')
@@ -750,113 +1295,183 @@ function StudentDashboard() {
     setReviewMode(false)
   }
 
+  const handleReviewAttempt = (attempt: QuizAttemptRecord, test: CourseTest) => {
+    if (!selectedCourse) return
+    const allQuestions = getAllQuestionsForTest(selectedCourse, test)
+    const answersMap: Record<string, string> = {}
+    attempt.answers.forEach((ans: any) => {
+      answersMap[ans.questionId] = ans.selectedAnswer
+    })
+    const attemptedQuestionIds = new Set(attempt.answers.map((ans: any) => ans.questionId))
+    const attemptedQuestions = allQuestions.filter((q) => attemptedQuestionIds.has(q.id))
 
-
-  // Common Header component inside each dashboard view
-  const renderDashboardHeader = (title: string, eyebrow: string) => (
-    <header className="school-dashboard-header">
-      <div className="school-logo large">
-        {studentProfile.record?.fullName.charAt(0).toUpperCase() ?? userProfile?.fullName.charAt(0).toUpperCase() ?? 'S'}
-      </div>
-      <div className="school-dashboard-title">
-        <p className="eyebrow">{eyebrow}</p>
-        <h1>{title}</h1>
-        <dl>
-          <div>
-            <dt>Student ID</dt>
-            <dd>{user?.uid ?? 'Not available'}</dd>
-          </div>
-          <div>
-            <dt>School</dt>
-            <dd>{studentProfile.record?.schoolName ?? 'School'}</dd>
-          </div>
-          <div>
-            <dt>Class</dt>
-            <dd>{joinedClass?.className ?? 'Not joined'}</dd>
-          </div>
-          <div>
-            <dt>Teacher</dt>
-            <dd>{joinedClass?.teacherName ?? 'Not assigned'}</dd>
-          </div>
-        </dl>
-      </div>
-    </header>
-  )
+    setAnswers(answersMap)
+    setReviewQuestions(attemptedQuestions)
+    setReviewMode(true)
+    setQuizResult({
+      correct: attempt.correct,
+      percentage: attempt.percentage,
+      score: attempt.score,
+      wrong: attempt.wrong,
+      durationSeconds: attempt.duration,
+      attemptNumber: attempt.attemptNumber,
+    })
+    setCurrentQuestionIndex(0)
+  }
 
   const firstError = studentProfile.error ?? memberships.error ?? attempts.error
 
   // Render Quiz Session (CBT Mode)
   if (quizSession && currentQuestion) {
+    const test = getTestById(quizSession.course, quizSession.testId)
+    const totalQuestions = preparedQuestions.length
+    const pct = totalQuestions ? Math.round(((currentQuestionIndex + 1) / totalQuestions) * 100) : 0
+
     return (
-      <main className="school-dashboard">
-        <section className="dashboard-section quiz-section">
-          <div className="page-heading split-heading">
-            <div>
-              <p className="eyebrow">{quizSession.course.name}</p>
-              <h2>{getTestById(quizSession.course, quizSession.testId)?.title ?? 'Practice Test'}</h2>
+      <div className="flex h-screen overflow-hidden bg-background text-on-surface">
+        {/* Sidebar Navigation */}
+        <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest flex flex-col py-xl px-md shadow-md z-50">
+          <div className="mb-xl flex items-center gap-sm px-4">
+            <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+              <span className="material-symbols-outlined text-white">auto_stories</span>
             </div>
-            <span className="timer-badge">{formatDuration(remainingSeconds)}</span>
+            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
           </div>
-          
-          <div className="question-nav">
-            {preparedQuestions.map((question, index) => {
-              const isAnswered = Boolean(answers[question.id])
-              const isVisited = visitedQuestionIds.has(question.id)
-              const statusClass = isAnswered ? 'answered' : (isVisited ? 'unanswered' : 'not-visited')
-
-              return (
-                <button
-                  className={`${statusClass} ${index === currentQuestionIndex ? 'active' : ''}`}
-                  key={question.id}
-                  type="button"
-                  onClick={() => setCurrentQuestionIndex(index)}
-                >
-                  {index + 1}
-                </button>
-              )
-            })}
+          <div className="flex-1 px-4 text-primary-fixed-dim opacity-80 text-sm space-y-4">
+            <p className="font-bold text-[16px] border-b border-outline-variant/10 pb-2">Focused Test Mode</p>
+            <p className="text-xs">Sidebar navigation is disabled during active quiz to ensure maximum focus.</p>
           </div>
+          <div className="mt-auto border-t border-outline-variant/10 pt-md px-4">
+            <p className="text-xs text-surface-variant opacity-50">StudyHub</p>
+          </div>
+        </aside>
 
-          <article className="quiz-card">
-            <strong>Question {currentQuestionIndex + 1} of {preparedQuestions.length}</strong>
-            <h3>{currentQuestion.prompt}</h3>
-            <div className="option-grid">
-              {currentQuestion.options.map((option) => (
-                <button
-                  className={answers[currentQuestion.id] === option ? 'selected' : ''}
-                  key={option}
-                  type="button"
-                  onClick={() => setAnswers((current) => ({ ...current, [currentQuestion.id]: option }))}
-                >
-                  {option}
-                </button>
-              ))}
+        {/* Main Content Area */}
+        <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
+          {/* Top Navigation Bar */}
+          <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+            <div className="flex items-center gap-md">
+              <div className="flex flex-col">
+                <span className="font-label-md text-primary font-bold text-sm">{quizSession.course.name}</span>
+                <span className="text-xs text-on-surface-variant">{test?.title ?? 'Practice Test'}</span>
+              </div>
             </div>
-          </article>
+            <div className="flex items-center gap-xl">
+              <div className="flex items-center gap-sm bg-surface-container-high px-md py-xs rounded-full border border-outline-variant/20">
+                <span className="material-symbols-outlined text-primary scale-75" style={{ fontVariationSettings: "'FILL' 1" }}>timer</span>
+                <span className="font-bold text-primary tabular-nums" id="timer">{formatDuration(remainingSeconds)}</span>
+              </div>
+            </div>
+          </header>
 
-          <div className="quiz-controls">
-            <button
-              className="secondary-icon-button"
-              disabled={currentQuestionIndex === 0}
-              type="button"
-              onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
-            >
-              Previous
-            </button>
-            <button
-              className="secondary-icon-button"
-              disabled={currentQuestionIndex === preparedQuestions.length - 1}
-              type="button"
-              onClick={() => setCurrentQuestionIndex((index) => Math.min(preparedQuestions.length - 1, index + 1))}
-            >
-              Next
-            </button>
-            <button className="primary-button" disabled={submittingQuiz} type="button" onClick={() => void finishQuiz()}>
-              {submittingQuiz ? 'Submitting...' : 'Submit Test'}
-            </button>
+          {/* Quiz Content Canvas */}
+          <div className="flex-1 pt-24 pb-32 px-gutter max-w-5xl mx-auto w-full">
+            {/* Question Header */}
+            <div className="mb-xl flex flex-col md:flex-row md:items-end justify-between gap-md">
+              <div>
+                <span className="inline-block px-md py-xs bg-primary-fixed-dim text-on-primary-fixed font-bold rounded-full text-xs mb-sm uppercase tracking-wider">
+                  Question {currentQuestionIndex + 1} of {totalQuestions}
+                </span>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[24px] mt-2">
+                  {currentQuestion.prompt}
+                </h2>
+              </div>
+            </div>
+
+            {/* Progress Track */}
+            <div className="w-full h-1 bg-surface-container rounded-full mb-xl overflow-hidden">
+              <div className="h-full brand-gradient-bg transition-all duration-700" style={{ width: `${pct}%` }}></div>
+            </div>
+
+            {/* Multi-Choice Options */}
+            <div className="grid grid-cols-1 gap-md">
+              {currentQuestion.options.map((option, index) => {
+                const charCode = String.fromCharCode(65 + index); // A, B, C, D
+                const isSelected = answers[currentQuestion.id] === option;
+                
+                return (
+                  <button
+                    key={option}
+                    onClick={() => setAnswers((current) => ({ ...current, [currentQuestion.id]: option }))}
+                    className={`option-card glass-card group flex items-center p-lg rounded-xl text-left border-2 transition-all duration-300 ${
+                      isSelected ? 'border-primary bg-primary/5 shadow-md shadow-primary/5' : 'border-transparent hover:border-primary/40 hover:scale-[1.01]'
+                    }`}
+                  >
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center font-bold mr-lg transition-colors ${
+                      isSelected ? 'bg-primary text-white' : 'bg-surface-container text-primary group-hover:bg-primary group-hover:text-white'
+                    }`}>
+                      {charCode}
+                    </div>
+                    <div className="flex-1">
+                      <p className="font-body-md text-on-surface">{option}</p>
+                    </div>
+                    <div>
+                      {isSelected ? (
+                        <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                      ) : (
+                        <span className="material-symbols-outlined text-outline opacity-0 group-hover:opacity-100 transition-opacity">radio_button_unchecked</span>
+                      )}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Bottom Nav Question Index Circles */}
+            <div className="mt-xl flex flex-wrap gap-2 justify-center">
+              {preparedQuestions.map((q, idx) => {
+                const isAns = Boolean(answers[q.id])
+                const isVis = visitedQuestionIds.has(q.id)
+                const isCurr = idx === currentQuestionIndex
+
+                let btnClass = 'bg-outline-variant/20 text-outline'
+                if (isAns) {
+                  btnClass = 'bg-primary/20 text-primary border border-primary'
+                } else if (isVis) {
+                  btnClass = 'bg-error/10 text-error border border-error'
+                }
+                
+                return (
+                  <button
+                    key={q.id}
+                    onClick={() => setCurrentQuestionIndex(idx)}
+                    className={`w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm transition-all ${btnClass} ${
+                      isCurr ? 'ring-2 ring-primary ring-offset-2 scale-110' : 'hover:scale-105'
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Controls */}
+            <div className="mt-xl flex justify-between items-center">
+              <button
+                disabled={currentQuestionIndex === 0}
+                onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
+                className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all disabled:opacity-40 disabled:hover:bg-white disabled:pointer-events-none"
+              >
+                <span className="material-symbols-outlined">arrow_back</span> Previous
+              </button>
+              <button
+                disabled={currentQuestionIndex === totalQuestions - 1}
+                onClick={() => setCurrentQuestionIndex((index) => Math.min(totalQuestions - 1, index + 1))}
+                className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all disabled:opacity-40 disabled:hover:bg-white disabled:pointer-events-none"
+              >
+                Next <span className="material-symbols-outlined">arrow_forward</span>
+              </button>
+              <button
+                disabled={submittingQuiz}
+                onClick={() => void finishQuiz()}
+                className="brand-gradient-bg text-white px-lg py-sm rounded-xl font-label-md hover:scale-[1.02] active:scale-95 transition-all shadow-md"
+              >
+                {submittingQuiz ? 'Submitting...' : 'Submit Test'}
+              </button>
+            </div>
           </div>
-        </section>
-      </main>
+        </main>
+      </div>
     )
   }
 
@@ -864,698 +1479,1235 @@ function StudentDashboard() {
   if (quizResult) {
     if (reviewMode && reviewQuestions) {
       const activeReviewQuestion = reviewQuestions[currentQuestionIndex]
+      const totalQuestions = reviewQuestions.length
+
       return (
-        <main className="school-dashboard">
-          <section className="dashboard-section quiz-section">
-            <div className="page-heading split-heading">
-              <div>
-                <p className="eyebrow">Review Answers</p>
-                <h2>Reviewing Test Performance</h2>
+        <div className="flex min-h-screen bg-background text-on-surface">
+          {/* Sidebar */}
+          <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
+            <div className="mb-xl flex items-center gap-sm px-4">
+              <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+                <span className="material-symbols-outlined text-white">auto_stories</span>
               </div>
-              <button 
-                className="secondary-icon-button" 
-                type="button" 
+              <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
+            </div>
+            <nav className="flex-1 space-y-sm px-4">
+              <p className="font-bold text-white/80 pb-2">Reviewing Answers</p>
+              <button
                 onClick={() => {
                   setReviewMode(false)
                   setCurrentQuestionIndex(0)
                 }}
+                className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none"
               >
+                <span className="material-symbols-outlined">arrow_back</span>
                 Back to Results
               </button>
-            </div>
-            
-            <div className="question-nav">
-              {reviewQuestions.map((question, index) => {
-                const userAnswer = answers[question.id] ?? ''
-                const isCorrect = userAnswer === question.answer
-                const statusClass = isCorrect ? 'review-correct' : 'review-wrong'
+            </nav>
+          </aside>
 
-                return (
-                  <button
-                    className={`${statusClass} ${index === currentQuestionIndex ? 'active' : ''}`}
-                    key={question.id}
-                    type="button"
-                    onClick={() => setCurrentQuestionIndex(index)}
-                  >
-                    {index + 1}
-                  </button>
-                )
-              })}
-            </div>
+          {/* Main Content Area */}
+          <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
+            <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+              <div className="flex items-center gap-md">
+                <span className="font-label-md text-primary font-bold">Review Mode</span>
+              </div>
+            </header>
 
-            {activeReviewQuestion && (
-              <article className="quiz-card">
-                <strong>Question {currentQuestionIndex + 1} of {reviewQuestions.length}</strong>
-                <h3>{activeReviewQuestion.prompt}</h3>
-                <div className="option-grid">
-                  {activeReviewQuestion.options.map((option) => {
-                    const userAnswer = answers[activeReviewQuestion.id] ?? ''
-                    const correctAnswer = activeReviewQuestion.answer
-                    
-                    let optionClass = ''
-                    if (option === correctAnswer) {
-                      optionClass = 'correct-option'
-                    } else if (option === userAnswer && userAnswer !== correctAnswer) {
-                      optionClass = 'wrong-option'
-                    } else if (option === userAnswer) {
-                      optionClass = 'selected-option'
-                    }
-                    
-                    return (
-                      <button
-                        className={`option-btn-review ${optionClass}`}
-                        key={option}
-                        disabled
-                        type="button"
-                      >
-                        <div className="option-content-flex">
-                          <span>{option}</span>
-                          {option === correctAnswer && <Check className="correct-icon" aria-hidden="true" />}
-                          {option === userAnswer && userAnswer !== correctAnswer && <X className="wrong-icon" aria-hidden="true" />}
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
-              </article>
-            )}
+            <div className="flex-1 pt-24 pb-32 px-gutter max-w-5xl mx-auto w-full">
+              <div className="mb-xl">
+                <span className="inline-block px-md py-xs bg-primary-fixed-dim text-on-primary-fixed font-bold rounded-full text-xs mb-sm uppercase tracking-wider">
+                  Question {currentQuestionIndex + 1} of {totalQuestions}
+                </span>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[24px] mt-2">
+                  {activeReviewQuestion.prompt}
+                </h2>
+              </div>
 
-            <div className="quiz-controls">
-              <button
-                className="secondary-icon-button"
-                disabled={currentQuestionIndex === 0}
-                type="button"
-                onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
-              >
-                Previous
-              </button>
-              <button
-                className="secondary-icon-button"
-                disabled={currentQuestionIndex === reviewQuestions.length - 1}
-                type="button"
-                onClick={() => setCurrentQuestionIndex((index) => Math.min(reviewQuestions.length - 1, index + 1))}
-              >
-                Next
-              </button>
+              {/* Question Circles Nav */}
+              <div className="mb-xl flex flex-wrap gap-2 justify-center">
+                {reviewQuestions.map((q, idx) => {
+                  const userAns = answers[q.id] ?? ''
+                  const isCorrect = userAns === q.answer
+                  const isCurr = idx === currentQuestionIndex
+
+                  const btnClass = isCorrect ? 'bg-primary/25 text-primary border border-primary' : 'bg-error/20 text-error border border-error'
+                  
+                  return (
+                    <button
+                      key={q.id}
+                      onClick={() => setCurrentQuestionIndex(idx)}
+                      className={`w-10 h-10 rounded-full font-bold flex items-center justify-center text-sm transition-all ${btnClass} ${
+                        isCurr ? 'ring-2 ring-primary ring-offset-2 scale-110' : 'hover:scale-105'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Options Grid */}
+              <div className="grid grid-cols-1 gap-md">
+                {activeReviewQuestion.options.map((option, index) => {
+                  const charCode = String.fromCharCode(65 + index)
+                  const userAns = answers[activeReviewQuestion.id] ?? ''
+                  const correctAns = activeReviewQuestion.answer
+                  const isUserSelection = option === userAns
+                  const isCorrectSelection = option === correctAns
+
+                  let borderClass = 'border-transparent'
+                  let bgClass = ''
+                  let icon = 'radio_button_unchecked'
+
+                  if (isCorrectSelection) {
+                    borderClass = 'border-primary'
+                    bgClass = 'bg-primary/5 shadow-md shadow-primary/5'
+                    icon = 'check_circle'
+                  } else if (isUserSelection && userAns !== correctAns) {
+                    borderClass = 'border-error'
+                    bgClass = 'bg-error/5'
+                    icon = 'cancel'
+                  }
+
+                  return (
+                    <button
+                      key={option}
+                      disabled
+                      className={`option-card glass-card flex items-center p-lg rounded-xl text-left border-2 transition-all duration-300 cursor-not-allowed ${borderClass} ${bgClass}`}
+                    >
+                      <div className={`w-12 h-12 rounded-lg flex items-center justify-center font-bold mr-lg text-white ${
+                        isCorrectSelection ? 'bg-primary' : (isUserSelection ? 'bg-error' : 'bg-surface-container text-primary')
+                      }`}>
+                        {charCode}
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-body-md text-on-surface">{option}</p>
+                      </div>
+                      <div>
+                        <span className={`material-symbols-outlined ${isCorrectSelection ? 'text-primary' : (isUserSelection ? 'text-error' : 'text-outline')}`} style={{ fontVariationSettings: icon !== 'radio_button_unchecked' ? "'FILL' 1" : '' }}>
+                          {icon}
+                        </span>
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {/* Controls */}
+              <div className="mt-xl flex justify-between items-center">
+                <button
+                  disabled={currentQuestionIndex === 0}
+                  onClick={() => setCurrentQuestionIndex((index) => Math.max(0, index - 1))}
+                  className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all disabled:opacity-40 disabled:hover:bg-white disabled:pointer-events-none"
+                >
+                  <span className="material-symbols-outlined">arrow_back</span> Previous
+                </button>
+                <button
+                  disabled={currentQuestionIndex === totalQuestions - 1}
+                  onClick={() => setCurrentQuestionIndex((index) => Math.min(totalQuestions - 1, index + 1))}
+                  className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all disabled:opacity-40 disabled:hover:bg-white disabled:pointer-events-none"
+                >
+                  Next <span className="material-symbols-outlined">arrow_forward</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setReviewMode(false)
+                    setCurrentQuestionIndex(0)
+                  }}
+                  className="brand-gradient-bg text-white px-lg py-sm rounded-xl font-label-md hover:scale-[1.02] active:scale-95 transition-all shadow-md"
+                >
+                  Back to Results
+                </button>
+              </div>
             </div>
-          </section>
-        </main>
+          </main>
+        </div>
       )
     }
 
     return (
-      <main className="school-dashboard">
-        <section className="dashboard-section">
-          <div className="page-heading">
-            <p className="eyebrow">Submission</p>
-            <h2>Test Results</h2>
+      <div className="flex min-h-screen bg-background text-on-surface">
+        {/* Sidebar */}
+        <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
+          <div className="mb-xl flex items-center gap-sm px-4">
+            <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+              <span className="material-symbols-outlined text-white">auto_stories</span>
+            </div>
+            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
           </div>
-          
-          <div className="result-stats-card">
-            <Award style={{ width: '48px', height: '48px', margin: '0 auto', color: 'var(--brand)' }} />
-            <h3>Performance Summary</h3>
-            <div className="result-percentage-large">{quizResult.percentage}%</div>
-            <p>You scored {quizResult.score} out of {quizResult.score + quizResult.wrong} questions correctly.</p>
-          </div>
-
-          <div className="stats-grid">
-            <StatCard icon={Check} label="Correct" loading={false} value={quizResult.correct} />
-            <StatCard icon={X} label="Wrong" loading={false} value={quizResult.wrong} />
-            <StatCard icon={Clock} label="Time Taken" loading={false} value={formatDuration(quizResult.durationSeconds)} />
-            <StatCard icon={Award} label="Attempt Number" loading={false} value={quizResult.attemptNumber ?? 1} />
-          </div>
-
-          <div className="quiz-controls" style={{ marginTop: '24px', justifyContent: 'center' }}>
-            <button className="primary-button" type="button" onClick={() => { setReviewMode(true); setCurrentQuestionIndex(0); }}>
-              Review Answers
-            </button>
-            <button 
-              className="primary-button" 
-              type="button" 
-              style={{ backgroundColor: 'var(--success)' }}
-              onClick={() => {
-                if (lastQuizCourse && lastQuizTestId) {
-                  startQuiz(lastQuizCourse, lastQuizTestId)
-                }
-              }}
-            >
-              Retest
-            </button>
-            <button 
-              className="secondary-icon-button" 
-              type="button" 
+          <nav className="flex-1 space-y-sm px-4">
+            <button
               onClick={() => {
                 setQuizResult(null)
                 setReviewQuestions(null)
                 setReviewMode(false)
               }}
+              className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none"
             >
+              <span className="material-symbols-outlined">arrow_back</span>
               Back to Course
             </button>
+          </nav>
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
+          <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+            <div className="flex items-center gap-md">
+              <span className="font-label-md text-primary font-bold">Quiz Results</span>
+            </div>
+          </header>
+
+          <div className="flex-1 pt-24 pb-32 px-gutter max-w-4xl mx-auto w-full text-center">
+            <div className="glass-card p-xl rounded-2xl flex flex-col items-center justify-center max-w-2xl mx-auto mb-xl">
+              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-md">
+                <span className="material-symbols-outlined text-[48px]" style={{ fontVariationSettings: "'FILL' 1" }}>trophy</span>
+              </div>
+              <h3 className="font-headline-lg text-headline-lg text-on-surface mb-xs font-bold text-[28px]">Performance Summary</h3>
+              <div className="text-display-lg font-bold text-[56px] brand-gradient-text my-md">{quizResult.percentage}%</div>
+              <p className="text-on-surface-variant max-w-md">
+                You scored {quizResult.score} out of {quizResult.score + quizResult.wrong} questions correctly.
+              </p>
+            </div>
+
+            {/* Metrics Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-lg max-w-2xl mx-auto mb-xl">
+              <div className="glass-card p-lg rounded-2xl">
+                <span className="material-symbols-outlined text-primary mb-2 text-2xl">check_circle</span>
+                <p className="text-xs text-on-surface-variant font-bold">CORRECT</p>
+                <h4 className="text-[20px] font-bold text-on-surface mt-1">{quizResult.correct}</h4>
+              </div>
+              <div className="glass-card p-lg rounded-2xl">
+                <span className="material-symbols-outlined text-error mb-2 text-2xl">cancel</span>
+                <p className="text-xs text-on-surface-variant font-bold">WRONG</p>
+                <h4 className="text-[20px] font-bold text-on-surface mt-1">{quizResult.wrong}</h4>
+              </div>
+              <div className="glass-card p-lg rounded-2xl">
+                <span className="material-symbols-outlined text-secondary mb-2 text-2xl">schedule</span>
+                <p className="text-xs text-on-surface-variant font-bold">TIME TAKEN</p>
+                <h4 className="text-[20px] font-bold text-on-surface mt-1">{formatDuration(quizResult.durationSeconds)}</h4>
+              </div>
+              <div className="glass-card p-lg rounded-2xl">
+                <span className="material-symbols-outlined text-primary-fixed-dim mb-2 text-2xl">pin</span>
+                <p className="text-xs text-on-surface-variant font-bold">ATTEMPT</p>
+                <h4 className="text-[20px] font-bold text-on-surface mt-1">#{quizResult.attemptNumber ?? 1}</h4>
+              </div>
+            </div>
+
+            {/* Controls */}
+            <div className="flex gap-4 justify-center">
+              <button
+                onClick={() => {
+                  setReviewMode(true)
+                  setCurrentQuestionIndex(0)
+                }}
+                className="brand-gradient-bg text-white px-lg py-sm rounded-xl font-label-md hover:scale-[1.02] active:scale-95 transition-all shadow-md animate-none"
+              >
+                Review Answers
+              </button>
+              <button
+                onClick={() => {
+                  if (lastQuizCourse && lastQuizTestId) {
+                    startQuiz(lastQuizCourse, lastQuizTestId)
+                  }
+                }}
+                className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all"
+              >
+                Retest
+              </button>
+              <button
+                onClick={() => {
+                  setQuizResult(null)
+                  setReviewQuestions(null)
+                  setReviewMode(false)
+                }}
+                className="flex items-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-on-surface-variant hover:bg-surface-container-low transition-all"
+              >
+                Back to Course
+              </button>
+            </div>
           </div>
-        </section>
-      </main>
+        </main>
+      </div>
     )
   }
 
   return (
-    <div className="student-dashboard-layout">
+    <div className="min-h-screen bg-background text-on-surface">
       {/* Sidebar Navigation */}
-      <aside className="student-sidebar">
-        <div className="student-sidebar-brand">
-          <GraduationCap />
-          <span>StudyHub</span>
+      <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
+        <div className="mb-xl flex items-center gap-sm px-4">
+          <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+            <span className="material-symbols-outlined text-white">auto_stories</span>
+          </div>
+          <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
         </div>
-        <nav className="student-sidebar-menu">
+        <nav className="flex-1 space-y-sm px-2">
           <button
-            className={`menu-item ${activeTab === 'dashboard' ? 'active' : ''}`}
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+              activeTab === 'dashboard'
+                ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
+                : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
+            }`}
             onClick={() => {
               setActiveTab('dashboard')
               setQuizResult(null)
               setReviewQuestions(null)
             }}
           >
-            <School />
-            Dashboard
+            <span className="material-symbols-outlined">dashboard</span>
+            <span className="font-body-md text-body-md">Dashboard</span>
           </button>
           <button
-            className={`menu-item ${activeTab === 'courses' ? 'active' : ''}`}
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+              activeTab === 'courses'
+                ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
+                : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
+            }`}
             onClick={() => {
               setActiveTab('courses')
               setQuizResult(null)
               setReviewQuestions(null)
             }}
           >
-            <BookOpen />
-            My Courses
+            <span className="material-symbols-outlined">auto_stories</span>
+            <span className="font-body-md text-body-md">My Courses</span>
           </button>
           <button
-            className={`menu-item ${activeTab === 'analytics' ? 'active' : ''}`}
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+              activeTab === 'analytics'
+                ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
+                : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
+            }`}
             onClick={() => {
               setActiveTab('analytics')
               setQuizResult(null)
               setReviewQuestions(null)
             }}
           >
-            <BarChart3 />
-            Analytics
+            <span className="material-symbols-outlined">analytics</span>
+            <span className="font-body-md text-body-md">Analytics</span>
           </button>
           <button
-            className={`menu-item ${activeTab === 'profile' ? 'active' : ''}`}
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+              activeTab === 'profile'
+                ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
+                : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
+            }`}
             onClick={() => {
               setActiveTab('profile')
               setQuizResult(null)
               setReviewQuestions(null)
             }}
           >
-            <Clipboard />
-            Profile
+            <span className="material-symbols-outlined">person</span>
+            <span className="font-body-md text-body-md">Profile</span>
           </button>
         </nav>
-        <button className="sidebar-logout" onClick={handleLogout}>
-          <LogOut />
-          Logout
-        </button>
+        <div className="mt-auto border-t border-outline-variant/10 pt-md px-2">
+          <button
+            className="flex w-full items-center gap-md py-sm px-4 rounded-xl text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-error/10 hover:text-error transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none"
+            onClick={handleLogout}
+          >
+            <span className="material-symbols-outlined">logout</span>
+            <span className="font-body-md text-body-md">Logout</span>
+          </button>
+        </div>
       </aside>
 
-      {/* Main content pane */}
-      <main className="student-main-content school-dashboard">
-        {firstError ? <ErrorState message={firstError} /> : null}
-
-        {/* 1. Dashboard Tab */}
-        {activeTab === 'dashboard' && (
-          <>
-            {renderDashboardHeader(studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student', 'Student Dashboard')}
-
-            <section className="stats-grid">
-              <StatCard icon={Target} label="Overall Progress" loading={attempts.loading} value={`${completionPercentage}%`} />
-              <StatCard icon={BookOpen} label="Tests Completed" loading={attempts.loading} value={new Set(attempts.records.map((attempt) => `${attempt.courseId}_${attempt.testId}`)).size} />
-              <StatCard icon={BarChart3} label="Average Score" loading={attempts.loading} value={`${averageScore}%`} />
-              <StatCard icon={Check} label="Attendance" loading={false} value="Future" />
-            </section>
-
-            <section className="dashboard-section">
-              <h2>Quick Actions</h2>
-              <div className="course-grid">
-                <button className="course-card active" onClick={() => setActiveTab('courses')}>
-                  <BookOpen />
-                  <strong>Browse Courses</strong>
-                  <span>Access classes, video lectures, notes, and tests</span>
-                </button>
-                <button className="course-card active" onClick={() => setActiveTab('analytics')}>
-                  <BarChart3 />
-                  <strong>View Analytics</strong>
-                  <span>Track test performances and subject-wise averages</span>
-                </button>
+      {/* Main Content Area */}
+      <main className="ml-[280px] min-h-screen relative flex flex-col">
+        {/* Top bar */}
+        <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 dark:bg-surface-dim/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+          <div className="flex items-center bg-surface-container-low px-md py-xs rounded-full w-96 border border-outline-variant/30">
+            <span className="material-symbols-outlined text-on-surface-variant text-md mr-sm">search</span>
+            <input
+              className="bg-transparent border-none focus:ring-0 text-body-md w-full placeholder:text-outline focus:outline-none"
+              placeholder="Search for lessons, assignments..."
+              type="text"
+            />
+          </div>
+          <div className="flex items-center gap-lg">
+            <button className="relative p-sm text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 bg-transparent border-none">
+              <span className="material-symbols-outlined">notifications</span>
+              <span className="absolute top-1 right-1 w-2 h-2 bg-error rounded-full"></span>
+            </button>
+            <button className="p-sm text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 bg-transparent border-none">
+              <span className="material-symbols-outlined">settings</span>
+            </button>
+            <div className="flex items-center gap-sm">
+              <div className="text-right hidden lg:block">
+                <p className="font-label-md text-label-md text-on-surface">{studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student'}</p>
+                <p className="text-xs text-on-surface-variant">Premium Student</p>
               </div>
-            </section>
-          </>
-        )}
+              <div className="w-10 h-10 rounded-full border-2 border-primary/20 bg-primary-fixed flex items-center justify-center text-primary font-bold">
+                {(studentProfile.record?.fullName ?? userProfile?.fullName ?? 'S').charAt(0).toUpperCase()}
+              </div>
+            </div>
+          </div>
+        </header>
 
-        {/* 2. My Courses Tab */}
-        {activeTab === 'courses' && (
-          <>
-            {/* Level 1: Categories View */}
-            {!selectedCategory && (
-              <>
-                <div className="page-heading">
-                  <p className="eyebrow">My Courses</p>
-                  <h2>Learning Categories</h2>
-                  <p className="muted">Select a category to explore topics and activities</p>
-                </div>
+        {/* Content Canvas */}
+        <div className="flex-1 pt-24 pb-xl px-gutter max-w-7xl mx-auto w-full">
+          {firstError ? <ErrorState message={firstError} /> : null}
 
-                <div className="course-grid">
-                  <article className="category-card prastuti-theme" onClick={() => setSelectedCategory('prastuti')}>
-                    <div className="category-card-header">
-                      <div className="category-card-badges">
-                        <span className="category-badge">2 Subjects</span>
-                        <span className="category-badge">Classes 8-10</span>
-                      </div>
-                      <div className="category-card-icon">
-                        <BookOpen />
-                      </div>
-                    </div>
-                    <div className="category-card-body">
-                      <h3>Prasthuthi</h3>
-                      <p>Comprehensive mathematics and science curriculum for classes 8-10</p>
-                    </div>
-                  </article>
-
-                  <article className="category-card anubhav-theme" onClick={() => setSelectedCategory('anubhav')}>
-                    <div className="category-card-header">
-                      <div className="category-card-badges">
-                        <span className="category-badge">Coming Soon</span>
-                      </div>
-                      <div className="category-card-icon">
-                        <Target />
-                      </div>
-                    </div>
-                    <div className="category-card-body">
-                      <h3>Anubhav</h3>
-                      <p>Hands-on experiential learning activities through practical exploration</p>
-                    </div>
-                  </article>
-
-                  <article className="category-card geomagic-theme" onClick={() => setSelectedCategory('geomagic')}>
-                    <div className="category-card-header">
-                      <div className="category-card-badges">
-                        <span className="category-badge">Coming Soon</span>
-                      </div>
-                      <div className="category-card-icon">
-                        <School />
-                      </div>
-                    </div>
-                    <div className="category-card-body">
-                      <h3>Geomagic</h3>
-                      <p>Geometric concepts and visual mathematics through interactive activities</p>
-                    </div>
-                  </article>
-                </div>
-              </>
-            )}
-
-            {/* Level 2: Class view within selected category */}
-            {selectedCategory === 'prastuti' && !selectedClass && (
-              <>
-                <div className="breadcrumb-nav">
-                  <button onClick={() => setSelectedCategory(null)}>Categories</button>
-                  <span>/</span>
-                  <span>Prasthuthi</span>
-                </div>
-
-                <div className="page-heading split-heading">
-                  <div>
-                    <p className="eyebrow">Prasthuthi</p>
-                    <h2>Browse Class</h2>
-                    <p className="muted">Choose a class to start learning</p>
-                  </div>
-                  <button className="secondary-icon-button" onClick={() => setSelectedCategory(null)}>
-                    Back to Categories
-                  </button>
-                </div>
-
-                {!joinedClass && !memberships.loading ? (
-                  <div className="state-panel">
-                    <School className="muted-icon" />
-                    <h3>Not Joined Any Class</h3>
-                    <p>Please go to the Profile section and join a class using your Class ID to unlock courses.</p>
-                    <button className="primary-button" onClick={() => setActiveTab('profile')}>
-                      Go to Profile
+          {/* 1. Dashboard Tab */}
+          {activeTab === 'dashboard' && (
+            <>
+              <section className="mb-xl">
+                <div className="relative overflow-hidden rounded-2xl p-xl brand-gradient-bg text-white shadow-xl flex flex-col justify-center gap-md">
+                  <div className="absolute -right-20 -top-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
+                  <div className="relative z-10 space-y-sm">
+                    <h2 className="font-headline-lg text-headline-lg text-white font-bold text-[32px]">Welcome back, {studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student'}! 👋</h2>
+                    <p className="text-on-primary-container font-body-lg text-body-lg max-w-md">
+                      You've completed {completionPercentage}% of your curriculum. You're doing better than 84% of your peers this month.
+                    </p>
+                    <button onClick={() => setActiveTab('courses')} className="mt-md bg-white text-primary px-lg py-sm rounded-full font-label-md text-label-md shadow-lg hover:scale-105 transition-transform border-none">
+                      Resume Learning
                     </button>
                   </div>
-                ) : null}
+                </div>
+              </section>
 
-                {joinedClass && (
-                  <div className="course-grid">
-                    <article 
-                      className="category-card prastuti-theme" 
-                      onClick={() => setSelectedClass(joinedClass.className)}
-                    >
-                      <div className="category-card-header">
-                        <div className="category-card-badges">
-                          <span className="category-badge">Joined</span>
-                          <span className="category-badge">Active</span>
-                        </div>
-                        <div className="category-card-icon">
-                          <School />
-                        </div>
-                      </div>
-                      <div className="category-card-body">
-                        <h3>{joinedClass.className}</h3>
-                        <p>Access your mathematics and science courses, video contents, PDFs, and tests.</p>
-                      </div>
-                    </article>
+              <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg mb-xl">
+                <div onClick={() => setActiveTab('courses')} className="glass-card p-xl rounded-2xl flex flex-col justify-between h-44 hover:translate-y-[-4px] transition-transform cursor-pointer group">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary transition-colors">
+                      <span className="material-symbols-outlined text-primary group-hover:text-white">trending_up</span>
+                    </div>
+                    <span className="text-xs font-bold text-primary px-sm py-1 bg-primary-fixed rounded-full">Overall</span>
                   </div>
-                )}
-              </>
-            )}
-
-            {/* Coming Soon views for unimplemented categories */}
-            {(selectedCategory === 'anubhav' || selectedCategory === 'geomagic') && (
-              <>
-                <div className="breadcrumb-nav">
-                  <button onClick={() => setSelectedCategory(null)}>Categories</button>
-                  <span>/</span>
-                  <span>{selectedCategory === 'anubhav' ? 'Anubhav' : 'Geomagic'}</span>
-                </div>
-                <div className="state-panel">
-                  <Target className="muted-icon" />
-                  <h3>{selectedCategory === 'anubhav' ? 'Anubhav' : 'Geomagic'} is Coming Soon</h3>
-                  <p>We are actively working on this learning category. Please check back later!</p>
-                  <button className="primary-button" onClick={() => setSelectedCategory(null)}>
-                    Back to Categories
-                  </button>
-                </div>
-              </>
-            )}
-
-            {/* Level 3: Subject view for the selected class */}
-            {selectedCategory === 'prastuti' && selectedClass && !selectedCourseId && (
-              <>
-                <div className="breadcrumb-nav">
-                  <button onClick={() => setSelectedCategory(null)}>Categories</button>
-                  <span>/</span>
-                  <button onClick={() => setSelectedClass(null)}>Prasthuthi</button>
-                  <span>/</span>
-                  <span>{selectedClass}</span>
-                </div>
-
-                <div className="page-heading split-heading">
                   <div>
-                    <p className="eyebrow">{selectedClass}</p>
-                    <h2>Browse Subjects</h2>
-                    <p className="muted">Choose a subject to explore chapters and tests</p>
+                    <p className="font-label-md text-label-md text-on-surface-variant">Course Progress</p>
+                    <div className="flex items-baseline gap-xs">
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{completionPercentage}%</h3>
+                    </div>
+                    <div className="w-full h-1.5 bg-outline-variant/30 rounded-full mt-sm overflow-hidden">
+                      <div className="h-full brand-gradient-bg" style={{ width: `${completionPercentage}%` }}></div>
+                    </div>
                   </div>
-                  <button className="secondary-icon-button" onClick={() => setSelectedClass(null)}>
-                    Back to Class list
-                  </button>
                 </div>
 
-                {courses.length === 0 ? (
-                  <EmptyState message="Courses for this class are coming soon." />
-                ) : (
-                  <div className="course-grid">
-                    {courses.map((course) => {
+                <div onClick={() => setActiveTab('analytics')} className="glass-card p-xl rounded-2xl flex flex-col justify-between h-44 hover:translate-y-[-4px] transition-transform cursor-pointer group">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center group-hover:bg-secondary transition-colors">
+                      <span className="material-symbols-outlined text-secondary group-hover:text-white">assignment_turned_in</span>
+                    </div>
+                    <span className="text-xs font-bold text-secondary px-sm py-1 bg-secondary-fixed rounded-full">Total</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface-variant">Tests Completed</p>
+                    <div className="flex items-baseline gap-xs">
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{new Set(attempts.records.map((a) => `${a.courseId}_${a.testId}`)).size}</h3>
+                      <p className="text-xs text-outline">attempts</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div onClick={() => setActiveTab('analytics')} className="glass-card p-xl rounded-2xl flex flex-col justify-between h-44 hover:translate-y-[-4px] transition-transform cursor-pointer group">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 rounded-xl bg-tertiary/10 flex items-center justify-center group-hover:bg-tertiary transition-colors">
+                      <span className="material-symbols-outlined text-tertiary group-hover:text-white">grade</span>
+                    </div>
+                    <span className="text-xs font-bold text-primary px-sm py-1 bg-primary-fixed rounded-full">Average</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface-variant">Average Score</p>
+                    <div className="flex items-baseline gap-xs">
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{averageScore}%</h3>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="glass-card p-xl rounded-2xl flex flex-col justify-between h-44 border-dashed border-2 border-outline-variant bg-transparent backdrop-blur-0 shadow-none">
+                  <div className="flex justify-center items-center h-full flex-col opacity-40">
+                    <span className="material-symbols-outlined text-4xl mb-sm">lock</span>
+                    <p className="font-label-md text-label-md text-on-surface">Attendance Tracking</p>
+                    <p className="text-xs text-on-surface-variant">Coming in Semester 2</p>
+                  </div>
+                </div>
+              </section>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+                <div className="lg:col-span-2 space-y-lg">
+                  <div className="flex justify-between items-end px-sm">
+                    <h4 className="font-headline-md text-headline-md text-on-surface">Your Learning Path</h4>
+                    <button onClick={() => setActiveTab('courses')} className="text-primary font-label-md text-label-md hover:underline bg-transparent border-none">
+                      View All
+                    </button>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+                    {courses.slice(0, 2).map((course) => {
                       const isScience = course.name.toLowerCase().includes('science')
-                      const cardThemeClass = isScience ? 'prastuti-theme' : 'geomagic-theme'
-                      const IconComponent = isScience ? FlaskRound : Calculator
-                      const badgeLabel = isScience ? '35 Videos' : '43 Videos'
-                      const description = isScience 
-                        ? 'Scientific experiments and interactive activities' 
-                        : 'Mathematical concepts and problem-solving...'
+                      const coverImg = isScience
+                        ? "https://lh3.googleusercontent.com/aida-public/AB6AXuCEFmMNIg3pEhPzf9-LGjDWBt3UanzFY9E64HyLCSD9aTKfz-6fCEmIEL4O79wa4x0dPyUKavDL8BTLt_thsh3bNQsdOfsNavo6nIYMft9vJMYLvND10yjjjUoMmONnr9tpzkncRchW9tJf2JPOyRp_jrdcZxfYj35YJpYMz1XgXXNnSe_6j0BImyUAGV2ax7okSGkrFMdwFIxLEy6G3I8AFw5ShS6C7G-__oWcBcigtv9D0xoLt2HHsj3D8VDq83Yjmunx_fnt0Wfx"
+                        : "https://lh3.googleusercontent.com/aida-public/AB6AXuD5nrMNoIhQOl1W_Zm19p6Vt0bT4xH8NcvDpYCoqrwXUybJ5W68qVbD-Ff6WdoF4FTLCGGqagrxTVhcpfEzD62ESxzG9E3MZ0RO7fFYAvpXqQNd6mzWd43REFBAmSZouNWsNLDItY-T7voWKOvcapGAEAltEsXoEfzGlG6weT0nTcVN0Lq1xickC6X3zekbW2RL0wabGjGK7-x9A8zMl1y6cRgSKiZDMMQZHqVes1V1FKlC-nxMu2ovfbbwF5D5lNG1_eCvabP9aocm"
                       
+                      const courseAttempts = attempts.records.filter((a) => a.courseId === course.id)
+                      const uniqueCompletedTests = new Set(courseAttempts.map((a) => a.testId)).size
+                      const totalTests = course.tests.length
+                      const pct = totalTests ? Math.round((uniqueCompletedTests / totalTests) * 100) : 0
+
                       return (
-                        <article 
-                          className={`category-card ${cardThemeClass}`} 
-                          key={course.id}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => setSelectedCourseId(course.id)}
-                        >
-                          <div className="category-card-header">
-                            <div className="category-card-badges">
-                              <span className="category-badge">3 Classes</span>
-                              <span className="category-badge">{badgeLabel}</span>
-                            </div>
-                            <div className="category-card-icon">
-                              <IconComponent />
+                        <div key={course.id} onClick={() => { setActiveTab('courses'); setSelectedCategory('prastuti'); setSelectedClass(joinedClass?.className); setSelectedCourseId(course.id); }} className="glass-card rounded-2xl overflow-hidden group cursor-pointer hover:translate-y-[-2px] transition-transform">
+                          <div className="h-32 bg-surface-container-high relative">
+                            <img className="w-full h-full object-cover" src={coverImg} alt={course.name} />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                            <div className="absolute bottom-md left-md text-white">
+                              <span className="text-[10px] uppercase font-bold tracking-widest bg-primary px-2 py-0.5 rounded">
+                                {isScience ? 'Science' : 'Mathematics'}
+                              </span>
                             </div>
                           </div>
-                          <div className="category-card-body">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                              <h3 style={{ margin: 0 }}>{course.name === 'Mathematics' ? 'Maths' : course.name}</h3>
-                              <ArrowRight style={{ color: 'var(--brand)', width: '20px', height: '20px' }} />
+                          <div className="p-lg">
+                            <h5 className="font-headline-md text-[18px] text-on-surface mb-xs font-bold">{course.name}</h5>
+                            <p className="text-sm text-on-surface-variant mb-md">
+                              {course.chapters.length} Chapters · {course.tests.length} Assessments
+                            </p>
+                            <div className="flex items-center justify-between">
+                              <div className="flex -space-x-2">
+                                <div className="w-6 h-6 rounded-full border-2 border-white bg-primary-fixed flex items-center justify-center text-[10px] font-bold text-on-surface">
+                                  +{course.chapters.length}
+                                </div>
+                              </div>
+                              <span className="text-xs font-bold text-primary">{pct}% Complete</span>
                             </div>
-                            <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>{description}</p>
                           </div>
-                        </article>
+                        </div>
                       )
                     })}
                   </div>
-                )}
-              </>
-            )}
-
-            {/* Level 4: Chapter View for the selected course/subject */}
-            {selectedCategory === 'prastuti' && selectedClass && selectedCourseId && selectedCourse && (
-              <>
-                <div className="breadcrumb-nav">
-                  <button onClick={() => setSelectedCategory(null)}>Categories</button>
-                  <span>/</span>
-                  <button onClick={() => setSelectedClass(null)}>Prasthuthi</button>
-                  <span>/</span>
-                  <button onClick={() => setSelectedCourseId('')}>{selectedClass}</button>
-                  <span>/</span>
-                  <span>{selectedCourse.name}</span>
                 </div>
 
-                <div className="page-heading split-heading">
-                  <div>
-                    <p className="eyebrow">{selectedClass} · Subject Page</p>
-                    <h2>{selectedCourse.name}</h2>
+                <div className="space-y-lg">
+                  <h4 className="font-headline-md text-headline-md px-sm text-on-surface">Quick Actions</h4>
+                  <div className="glass-card p-lg rounded-2xl space-y-md">
+                    <button onClick={() => { setActiveTab('courses'); setSelectedCategory(null); }} className="w-full flex items-center justify-between p-md bg-primary/5 hover:bg-primary/10 rounded-xl transition-all group border-none">
+                      <div className="flex items-center gap-md">
+                        <div className="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center">
+                          <span className="material-symbols-outlined">explore</span>
+                        </div>
+                        <div className="text-left">
+                          <p className="font-label-md text-label-md text-on-surface">Browse Courses</p>
+                          <p className="text-xs text-on-surface-variant">Find new learning paths</p>
+                        </div>
+                      </div>
+                      <span className="material-symbols-outlined text-outline group-hover:translate-x-1 transition-transform">chevron_right</span>
+                    </button>
+                    
+                    <button onClick={() => setActiveTab('analytics')} className="w-full flex items-center justify-between p-md bg-secondary/5 hover:bg-secondary/10 rounded-xl transition-all group border-none">
+                      <div className="flex items-center gap-md">
+                        <div className="w-10 h-10 rounded-lg bg-secondary text-white flex items-center justify-center">
+                          <span className="material-symbols-outlined">bar_chart_4_bars</span>
+                        </div>
+                        <div className="text-left">
+                          <p className="font-label-md text-label-md text-on-surface">View Analytics</p>
+                          <p className="text-xs text-on-surface-variant">Deep dive into performance</p>
+                        </div>
+                      </div>
+                      <span className="material-symbols-outlined text-outline group-hover:translate-x-1 transition-transform">chevron_right</span>
+                    </button>
                   </div>
-                  <button className="secondary-icon-button" onClick={() => setSelectedCourseId('')}>
-                    Back to Subjects
-                  </button>
-                </div>
 
-                <div className="subject-tabs">
-                  <button 
-                    className={`subject-tab-btn ${activeSubjectTab === 'videos' ? 'active' : ''}`}
-                    onClick={() => setActiveSubjectTab('videos')}
-                  >
-                    Videos
-                  </button>
-                  <button 
-                    className={`subject-tab-btn ${activeSubjectTab === 'materials' ? 'active' : ''}`}
-                    onClick={() => setActiveSubjectTab('materials')}
-                  >
-                    Study Material
-                  </button>
-                  <button 
-                    className={`subject-tab-btn ${activeSubjectTab === 'tests' ? 'active' : ''}`}
-                    onClick={() => setActiveSubjectTab('tests')}
-                  >
-                    Tests
-                  </button>
-                </div>
-
-                {activeSubjectTab === 'videos' && (
-                  <div className="course-grid">
-                    {selectedCourse.chapters.map((chapter) => (
-                      <article className="category-card" key={chapter.id}>
-                        <div className="category-card-header" style={{ background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <PlayCircle style={{ width: '40px', height: '40px', color: '#fff' }} />
+                  {courses.length > 0 && courses[0].tests.length > 0 && (
+                    <div className="glass-card p-lg rounded-2xl border-l-4 border-error">
+                      <div className="flex items-center gap-sm mb-md text-error">
+                        <span className="material-symbols-outlined text-sm">schedule</span>
+                        <span className="font-label-md text-label-md uppercase tracking-wider">Upcoming Test</span>
+                      </div>
+                      <h6 className="font-headline-md text-[16px] text-on-surface mb-xs font-bold">{courses[0].tests[0].title}</h6>
+                      <p className="text-sm text-on-surface-variant mb-md">Check course page to attempt</p>
+                      <div className="flex items-center justify-between">
+                        <div className="w-1/2 h-1 bg-error/10 rounded-full">
+                          <div className="h-full bg-error" style={{ width: '90%' }}></div>
                         </div>
-                        <div className="category-card-body" style={{ padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '140px' }}>
-                          <div>
-                            <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontWeight: 600 }}>{chapter.title.split(':')[0]}</span>
-                            <h4 style={{ margin: '4px 0 0 0', fontSize: '0.95rem', fontWeight: 700, lineHeight: '1.3' }}>{chapter.videoTitle}</h4>
-                          </div>
-                          <a 
-                            className="primary-button" 
-                            href={chapter.videoUrl} 
-                            rel="noreferrer" 
-                            target="_blank"
-                            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', fontSize: '0.85rem', padding: '8px 12px', textDecoration: 'none' }}
-                          >
-                            <PlayCircle style={{ width: '16px', height: '16px' }} /> Play Video
-                          </a>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-
-                {activeSubjectTab === 'materials' && (
-                  <div className="course-grid">
-                    {selectedCourse.chapters.map((chapter) => (
-                      <article className="category-card" key={chapter.id}>
-                        <div className="category-card-header" style={{ background: 'linear-gradient(135deg, #10b981, #047857)', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <FileText style={{ width: '40px', height: '40px', color: '#fff' }} />
-                        </div>
-                        <div className="category-card-body" style={{ padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '140px' }}>
-                          <div>
-                            <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontWeight: 600 }}>{chapter.title.split(':')[0]}</span>
-                            <h4 style={{ margin: '4px 0 0 0', fontSize: '0.95rem', fontWeight: 700, lineHeight: '1.3' }}>{chapter.pdfTitle}</h4>
-                          </div>
-                          <a 
-                            className="primary-button" 
-                            href={chapter.pdfUrl} 
-                            rel="noreferrer" 
-                            target="_blank"
-                            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', fontSize: '0.85rem', padding: '8px 12px', textDecoration: 'none' }}
-                          >
-                            <FileText style={{ width: '16px', height: '16px' }} /> View PDF
-                          </a>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-
-                {activeSubjectTab === 'tests' && (
-                  <div className="course-grid">
-                    {selectedCourse.tests.map((test) => (
-                      <article className="category-card" key={test.id}>
-                        <div className="category-card-header" style={{ background: 'linear-gradient(135deg, #ef4444, #b91c1c)', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Award style={{ width: '40px', height: '40px', color: '#fff' }} />
-                        </div>
-                        <div className="category-card-body" style={{ padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '140px' }}>
-                          <div>
-                            <span style={{ fontSize: '0.8rem', color: 'var(--muted)', fontWeight: 600 }}>{test.chapterRange}</span>
-                            <h4 style={{ margin: '4px 0 0 0', fontSize: '0.95rem', fontWeight: 700, lineHeight: '1.3' }}>{test.title}</h4>
-                          </div>
-                          <button 
-                            className="primary-button" 
-                            type="button" 
-                            onClick={() => startQuiz(selectedCourse, test.id)}
-                            style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', fontSize: '0.85rem', padding: '8px 12px', width: '100%' }}
-                          >
-                            <Clock style={{ width: '16px', height: '16px' }} /> Start Test
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
-
-        {/* 3. Analytics Tab */}
-        {activeTab === 'analytics' && (
-          <>
-            {renderDashboardHeader(studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student', 'Student Analytics')}
-
-            <section className="stats-grid">
-              <StatCard icon={BarChart3} label="Average Score" loading={attempts.loading} value={`${averageScore}%`} />
-              <StatCard icon={Award} label="Highest Score" loading={attempts.loading} value={`${highestScore}%`} />
-              <StatCard icon={Target} label="Lowest Score" loading={attempts.loading} value={`${lowestScore}%`} />
-              <StatCard icon={Check} label="Completion" loading={attempts.loading} value={`${completionPercentage}%`} />
-            </section>
-
-            <div className="learning-analytics-grid">
-              <article className="learning-panel">
-                <h3>Subject-wise Performance</h3>
-                <div className="mini-list">
-                  {subjectAverages.length ? subjectAverages.map((subject) => (
-                    <div key={subject.subject}>
-                      <strong>{subject.subject}</strong>
-                      <span>{subject.average}% average</span>
+                        <span className="text-[10px] font-bold text-error">CRITICAL</span>
+                      </div>
                     </div>
-                  )) : <span>No subject attempts yet.</span>}
+                  )}
                 </div>
-              </article>
-              
-              <article className="learning-panel">
-                <h3>Recent Test Attempts</h3>
-                <div className="mini-list">
-                  {attempts.records.length ? attempts.records.slice(0, 5).map((attempt) => (
-                    <div key={attempt.id}>
-                      <strong>{attempt.subject} · {attempt.testTitle}</strong>
-                      <span>Score: {attempt.percentage}% · Attempt #{attempt.attemptNumber}</span>
+              </div>
+            </>
+          )}
+
+          {/* 2. My Courses Tab */}
+          {activeTab === 'courses' && (
+            <>
+              {/* Level 1: Categories View */}
+              {!selectedCategory && (
+                <>
+                  <div className="mb-xl">
+                    <p className="eyebrow">My Courses</p>
+                    <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Learning Categories</h2>
+                    <p className="text-on-surface-variant mt-1">Select a category to explore topics and activities</p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
+                    <article className="glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group" onClick={() => setSelectedCategory('prastuti')}>
+                      <div className="flex justify-between items-center mb-md">
+                        <div className="flex gap-2">
+                          <span className="text-[10px] font-bold text-primary px-3 py-1 bg-primary/10 rounded-full">2 Subjects</span>
+                          <span className="text-[10px] font-bold text-secondary px-3 py-1 bg-secondary/10 rounded-full">Classes 8-10</span>
+                        </div>
+                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                          <span className="material-symbols-outlined">auto_stories</span>
+                        </div>
+                      </div>
+                      <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-sm">Prasthuthi</h3>
+                      <p className="text-sm text-on-surface-variant">Comprehensive mathematics and science curriculum for classes 8-10</p>
+                    </article>
+
+                    <article className="glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group" onClick={() => setSelectedCategory('anubhav')}>
+                      <div className="flex justify-between items-center mb-md">
+                        <span className="text-[10px] font-bold text-outline px-3 py-1 bg-outline-variant/20 rounded-full">Coming Soon</span>
+                        <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-white transition-colors">
+                          <span className="material-symbols-outlined">explore</span>
+                        </div>
+                      </div>
+                      <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-sm">Anubhav</h3>
+                      <p className="text-sm text-on-surface-variant">Hands-on experiential learning activities through practical exploration</p>
+                    </article>
+
+                    <article className="glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group" onClick={() => setSelectedCategory('geomagic')}>
+                      <div className="flex justify-between items-center mb-md">
+                        <span className="text-[10px] font-bold text-outline px-3 py-1 bg-outline-variant/20 rounded-full">Coming Soon</span>
+                        <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                          <span className="material-symbols-outlined">school</span>
+                        </div>
+                      </div>
+                      <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-sm">Geomagic</h3>
+                      <p className="text-sm text-on-surface-variant">Geometric concepts and visual mathematics through interactive activities</p>
+                    </article>
+                  </div>
+                </>
+              )}
+
+              {/* Level 2: Class view within selected category */}
+              {selectedCategory === 'prastuti' && !selectedClass && (
+                <>
+                  <div className="flex items-center gap-2 text-on-surface-variant mb-4">
+                    <button onClick={() => setSelectedCategory(null)} className="hover:text-primary text-sm bg-transparent border-none">Categories</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <span className="text-primary font-bold text-sm">Prasthuthi</span>
+                  </div>
+
+                  <div className="flex justify-between items-end mb-xl">
+                    <div>
+                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">Browse Class</h2>
+                      <p className="text-on-surface-variant">Choose a class to start learning</p>
                     </div>
-                  )) : <span>No attempts submitted yet.</span>}
-                </div>
-              </article>
-            </div>
-          </>
-        )}
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setSelectedCategory(null)}>
+                      Back to Categories
+                    </button>
+                  </div>
 
-        {/* 4. Profile Tab */}
-        {activeTab === 'profile' && (
-          <>
-            {renderDashboardHeader(studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student', 'Student Profile')}
+                  {!joinedClass && !memberships.loading ? (
+                    <div className="glass-card p-xl rounded-2xl text-center max-w-md mx-auto my-md flex flex-col items-center">
+                      <span className="material-symbols-outlined text-[48px] text-outline mb-sm">school</span>
+                      <h3 className="font-headline-md text-[18px] text-on-surface font-bold mb-xs">Not Joined Any Class</h3>
+                      <p className="text-sm text-on-surface-variant mb-md">Please go to the Profile section and join a class using your Class ID to unlock courses.</p>
+                      <button className="brand-gradient-bg text-white px-lg py-sm rounded-xl font-label-md" onClick={() => setActiveTab('profile')}>
+                        Go to Profile
+                      </button>
+                    </div>
+                  ) : null}
 
-            <section className="dashboard-section">
-              <div className="page-heading split-heading">
-                <div>
-                  <p className="eyebrow">Profile</p>
-                  <h2>Student Information</h2>
-                </div>
-                {!joinedClass && (
-                  <button className="secondary-icon-button" type="button" onClick={() => setShowJoinForm((current) => !current)}>
-                    <Plus aria-hidden="true" />
-                    Join Class
-                  </button>
-                )}
+                  {joinedClass && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
+                      <article className="glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group" onClick={() => setSelectedClass(joinedClass.className)}>
+                        <div className="flex justify-between items-center mb-md">
+                          <div className="flex gap-2">
+                            <span className="text-[10px] font-bold text-primary px-3 py-1 bg-primary/10 rounded-full">Joined</span>
+                            <span className="text-[10px] font-bold text-secondary px-3 py-1 bg-secondary/10 rounded-full">Active</span>
+                          </div>
+                          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                            <span className="material-symbols-outlined">school</span>
+                          </div>
+                        </div>
+                        <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-sm">{joinedClass.className}</h3>
+                        <p className="text-sm text-on-surface-variant">Access your mathematics and science courses, video contents, PDFs, and tests.</p>
+                      </article>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Coming Soon views for unimplemented categories */}
+              {(selectedCategory === 'anubhav' || selectedCategory === 'geomagic') && (
+                <>
+                  <div className="flex items-center gap-2 text-on-surface-variant mb-4">
+                    <button onClick={() => setSelectedCategory(null)} className="hover:text-primary text-sm bg-transparent border-none">Categories</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <span className="text-primary font-bold text-sm">{selectedCategory === 'anubhav' ? 'Anubhav' : 'Geomagic'}</span>
+                  </div>
+                  <div className="glass-card p-xl rounded-2xl text-center max-w-md mx-auto my-md flex flex-col items-center">
+                    <span className="material-symbols-outlined text-[48px] text-outline mb-sm">explore</span>
+                    <h3 className="font-headline-md text-[18px] text-on-surface font-bold mb-xs">{selectedCategory === 'anubhav' ? 'Anubhav' : 'Geomagic'} is Coming Soon</h3>
+                    <p className="text-sm text-on-surface-variant mb-md">We are actively working on this learning category. Please check back later!</p>
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setSelectedCategory(null)}>
+                      Back to Categories
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* Level 3: Subject view for the selected class */}
+              {selectedCategory === 'prastuti' && selectedClass && !selectedCourseId && (
+                <>
+                  <div className="flex items-center gap-2 text-on-surface-variant mb-4">
+                    <button onClick={() => setSelectedCategory(null)} className="hover:text-primary text-sm bg-transparent border-none">Categories</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <button onClick={() => setSelectedClass(null)} className="hover:text-primary text-sm bg-transparent border-none">Prasthuthi</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <span className="text-primary font-bold text-sm">{selectedClass}</span>
+                  </div>
+
+                  <div className="flex justify-between items-end mb-xl">
+                    <div>
+                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{selectedClass}</h2>
+                      <p className="text-on-surface-variant">Choose a subject to explore chapters and tests</p>
+                    </div>
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setSelectedClass(null)}>
+                      Back to Class list
+                    </button>
+                  </div>
+
+                  {courses.length === 0 ? (
+                    <EmptyState message="Courses for this class are coming soon." />
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-lg">
+                      {courses.map((course) => {
+                        const isScience = course.name.toLowerCase().includes('science')
+                        const cardThemeClass = isScience ? 'bg-primary/5 hover:bg-primary/10' : 'bg-secondary/5 hover:bg-secondary/10'
+                        const IconComponent = isScience ? FlaskRound : Calculator
+                        
+                        return (
+                          <article key={course.id} className={`glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group flex items-start gap-md ${cardThemeClass}`} onClick={() => setSelectedCourseId(course.id)}>
+                            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-primary shadow-sm">
+                              <IconComponent className="w-6 h-6" />
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-xs flex items-center justify-between">
+                                {course.name}
+                                <span className="material-symbols-outlined text-outline group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                              </h3>
+                              <p className="text-sm text-on-surface-variant">
+                                {course.chapters.length} Chapters · {course.tests.length} Assessments
+                              </p>
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* Level 4: Subject Chapters Page (Videos, Materials, Tests) */}
+              {selectedCategory === 'prastuti' && selectedClass && selectedCourseId && selectedCourse && (
+                <>
+                  <div className="flex items-center gap-2 text-on-surface-variant mb-4">
+                    <button onClick={() => setSelectedCategory(null)} className="hover:text-primary text-sm bg-transparent border-none">Categories</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <button onClick={() => setSelectedClass(null)} className="hover:text-primary text-sm bg-transparent border-none">Prasthuthi</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <button onClick={() => setSelectedCourseId('')} className="hover:text-primary text-sm bg-transparent border-none">{selectedClass}</button>
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
+                    <span className="text-primary font-bold text-sm">{selectedCourse.name}</span>
+                  </div>
+
+                  <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
+                    <div className="flex items-center gap-xl">
+                      <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg transform hover:rotate-3 transition-transform text-white font-bold">
+                        <span className="material-symbols-outlined text-[48px]" style={{ fontVariationSettings: "'FILL' 1" }}>
+                          {selectedCourse.name.toLowerCase().includes('science') ? 'science' : 'calculate'}
+                        </span>
+                      </div>
+                      <div>
+                        <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold">{selectedCourse.name}</h2>
+                        <p className="text-on-surface-variant font-body-md">Comprehensive course for {selectedClass}</p>
+                      </div>
+                    </div>
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all duration-200 active:scale-95 shadow-sm" onClick={() => setSelectedCourseId('')}>
+                      <span className="material-symbols-outlined">arrow_back</span>
+                      Back to Subjects
+                    </button>
+                  </div>
+
+                  {/* Navigation Tabs */}
+                  <div className="flex border-b border-outline-variant/20 mb-xl">
+                    <button
+                      onClick={() => setActiveSubjectTab('videos')}
+                      className={`px-gutter py-md font-headline-md transition-all ${
+                        activeSubjectTab === 'videos' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
+                      } bg-transparent border-none`}
+                    >
+                      Videos
+                    </button>
+                    <button
+                      onClick={() => setActiveSubjectTab('materials')}
+                      className={`px-gutter py-md font-headline-md transition-all ${
+                        activeSubjectTab === 'materials' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
+                      } bg-transparent border-none`}
+                    >
+                      Study Material
+                    </button>
+                    <button
+                      onClick={() => setActiveSubjectTab('tests')}
+                      className={`px-gutter py-md font-headline-md transition-all ${
+                        activeSubjectTab === 'tests' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
+                      } bg-transparent border-none`}
+                    >
+                      Tests
+                    </button>
+                  </div>
+
+                  {/* Video Grid */}
+                  {activeSubjectTab === 'videos' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-xl">
+                      {selectedCourse.chapters.map((chapter) => {
+                        const defaultImg = "https://lh3.googleusercontent.com/aida-public/AB6AXuCEFmMNIg3pEhPzf9-LGjDWBt3UanzFY9E64HyLCSD9aTKfz-6fCEmIEL4O79wa4x0dPyUKavDL8BTLt_thsh3bNQsdOfsNavo6nIYMft9vJMYLvND10yjjjUoMmONnr9tpzkncRchW9tJf2JPOyRp_jrdcZxfYj35YJpYMz1XgXXNnSe_6j0BImyUAGV2ax7okSGkrFMdwFIxLEy6G3I8AFw5ShS6C7G-__oWcBcigtv9D0xoLt2HHsj3D8VDq83Yjmunx_fnt0Wfx"
+                        
+                        return (
+                          <article key={chapter.id} className="glass-card rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:scale-[1.02] hover:shadow-xl group">
+                            <div className="relative aspect-video">
+                              <img className="w-full h-full object-cover" src={defaultImg} alt={chapter.videoTitle} />
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 play-overlay">
+                                <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center text-primary shadow-xl">
+                                  <span className="material-symbols-outlined text-[32px]" style={{ fontVariationSettings: "'FILL' 1" }}>play_arrow</span>
+                                </div>
+                              </div>
+                              <span className="absolute bottom-3 right-3 px-2 py-1 bg-black/70 backdrop-blur-md text-white text-xs rounded-lg font-medium">10:00</span>
+                            </div>
+                            <div className="p-lg flex flex-col flex-1">
+                              <div className="flex items-center gap-xs text-primary font-label-md mb-xs font-bold text-xs uppercase">
+                                <span className="material-symbols-outlined text-[14px]">history_edu</span>
+                                {chapter.title.split(':')[0]}
+                              </div>
+                              <h4 className="font-headline-md text-on-surface mb-md font-bold text-[18px]">{chapter.videoTitle}</h4>
+                              <p className="text-on-surface-variant text-sm line-clamp-2 mb-lg">
+                                Access video lectures for detailed cognitive insights on {chapter.title}.
+                              </p>
+                              <div className="mt-auto pt-md border-t border-outline-variant/20 flex items-center">
+                                <a className="px-lg py-sm bg-gradient-to-r from-primary to-secondary text-white rounded-xl font-label-md hover:scale-[1.02] active:scale-95 transition-all shadow-md flex items-center gap-2" href={chapter.videoUrl} rel="noreferrer" target="_blank">
+                                  <span className="material-symbols-outlined text-sm">play_circle</span> Play Video
+                                </a>
+                              </div>
+                            </div>
+                          </article>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  {/* Materials Grid */}
+                  {activeSubjectTab === 'materials' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-xl">
+                      {selectedCourse.chapters.map((chapter) => (
+                        <article key={chapter.id} className="glass-card rounded-2xl p-lg flex flex-col hover:translate-y-[-2px] transition-transform group">
+                          <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center text-secondary mb-md">
+                            <span className="material-symbols-outlined text-2xl">description</span>
+                          </div>
+                          <div className="flex-1 mb-md">
+                            <span className="text-xs text-on-surface-variant font-bold uppercase">{chapter.title.split(':')[0]}</span>
+                            <h4 className="font-headline-md text-[18px] font-bold text-on-surface mt-1">{chapter.pdfTitle}</h4>
+                          </div>
+                          <div className="pt-md border-t border-outline-variant/10">
+                            <a className="w-full flex items-center justify-center gap-sm px-lg py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" href={chapter.pdfUrl} rel="noreferrer" target="_blank">
+                              <span className="material-symbols-outlined text-sm">download</span> View PDF
+                            </a>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Tests Grid */}
+                  {activeSubjectTab === 'tests' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-xl">
+                      {selectedCourse.tests.map((test) => {
+                        const testAttempts = attempts.records.filter(
+                          (a) => a.courseId === selectedCourse.id && a.testId === test.id
+                        )
+                        const isCompleted = testAttempts.length > 0
+                        const testIndex = selectedCourse.tests.findIndex((t) => t.id === test.id)
+                        const isLocked =
+                          testIndex > 0 &&
+                          attempts.records.filter(
+                            (a) =>
+                              a.courseId === selectedCourse.id &&
+                              a.testId === selectedCourse.tests[testIndex - 1].id
+                          ).length === 0
+
+                        if (isLocked) {
+                          return (
+                            <div
+                              key={test.id}
+                              className="glass-card rounded-xl overflow-hidden flex flex-col shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] opacity-60 grayscale cursor-not-allowed"
+                            >
+                              <div className="bg-outline-variant h-32 p-md flex flex-col justify-between relative">
+                                <div className="flex justify-between items-start">
+                                  <span className="bg-black/10 text-on-surface-variant px-3 py-1 rounded-full text-xs font-bold">
+                                    LOCKED
+                                  </span>
+                                  <span
+                                    className="material-symbols-outlined text-on-surface-variant text-3xl opacity-50"
+                                    style={{ fontVariationSettings: "'FILL' 1" }}
+                                  >
+                                    lock
+                                  </span>
+                                </div>
+                                <h3 className="text-on-surface font-headline-md text-headline-md leading-tight">
+                                  {test.title}
+                                </h3>
+                              </div>
+                              <div className="p-lg flex-1 flex flex-col">
+                                <div className="mb-md">
+                                  <div className="bg-surface-container-high rounded-lg p-3 text-sm text-on-surface-variant italic">
+                                    Complete "{selectedCourse.tests[testIndex - 1].title}" to unlock this module.
+                                  </div>
+                                </div>
+                                <div className="mt-auto pt-md border-t border-outline-variant/10 flex items-center justify-between">
+                                  <div className="flex flex-col">
+                                    <span className="text-xs text-on-surface-variant">Availability</span>
+                                    <span className="font-bold text-on-surface">Locked</span>
+                                  </div>
+                                  <button
+                                    className="bg-outline-variant text-on-surface-variant/50 px-6 py-2.5 rounded-lg font-bold text-sm cursor-not-allowed border-none"
+                                    disabled
+                                  >
+                                    Start Test
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        }
+
+                        if (isCompleted) {
+                          const sortedAttempts = [...testAttempts].sort((a, b) => {
+                            const timeA = a.submittedAt?.toDate?.().getTime() ?? 0
+                            const timeB = b.submittedAt?.toDate?.().getTime() ?? 0
+                            return timeB - timeA
+                          })
+                          const latestAttempt = sortedAttempts[0]
+
+                          return (
+                            <div
+                              key={test.id}
+                              className="glass-card rounded-xl overflow-hidden flex flex-col shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-all duration-300 hover:scale-[1.01] hover:shadow-xl group"
+                            >
+                              <div className="bg-secondary/20 h-32 p-md flex flex-col justify-between relative">
+                                <div className="flex justify-between items-start">
+                                  <span className="bg-secondary/20 backdrop-blur-sm text-secondary px-3 py-1 rounded-full text-xs font-bold">
+                                    COMPLETED
+                                  </span>
+                                  <span
+                                    className="material-symbols-outlined text-secondary text-3xl opacity-80"
+                                    style={{ fontVariationSettings: "'FILL' 1" }}
+                                  >
+                                    task_alt
+                                  </span>
+                                </div>
+                                <h3 className="text-on-surface font-headline-md text-headline-md leading-tight">
+                                  {test.title}
+                                </h3>
+                              </div>
+                              <div className="p-lg flex-1 flex flex-col">
+                                <div className="mb-md">
+                                  <span className="font-label-md text-label-md text-secondary uppercase block mb-2">
+                                    Result Summary
+                                  </span>
+                                  <div className="flex items-end gap-2 mb-4">
+                                    <span className="text-4xl font-extrabold text-on-surface">
+                                      {latestAttempt.percentage}%
+                                    </span>
+                                    <span className="text-on-surface-variant pb-1">Mastery level</span>
+                                  </div>
+                                  <ul className="space-y-2">
+                                    <li className="flex items-center gap-2 text-on-surface-variant text-sm">
+                                      <span className="material-symbols-outlined text-sm text-secondary">
+                                        verified
+                                      </span>
+                                      {latestAttempt.percentage >= 80
+                                        ? 'Mastery level achieved'
+                                        : latestAttempt.percentage >= 50
+                                        ? 'Passing score achieved'
+                                        : 'Needs improvement'}
+                                    </li>
+                                  </ul>
+                                </div>
+                                <div className="mt-auto pt-md border-t border-outline-variant/10 flex items-center justify-between">
+                                  <div className="flex flex-col">
+                                    <span className="text-xs text-on-surface-variant">Last Attempt</span>
+                                    <span className="font-bold text-on-surface">
+                                      {formatTimestamp(latestAttempt.submittedAt)}
+                                    </span>
+                                  </div>
+                                  <button
+                                    onClick={() => handleReviewAttempt(latestAttempt, test)}
+                                    className="border border-secondary text-secondary hover:bg-secondary/5 px-6 py-2.5 rounded-lg font-bold text-sm transition-all active:scale-95 bg-transparent"
+                                  >
+                                    Review Answers
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        }
+
+                        return (
+                          <div
+                            key={test.id}
+                            className="glass-card rounded-xl overflow-hidden flex flex-col shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-all duration-300 hover:scale-[1.01] hover:shadow-xl group"
+                          >
+                            <div className="test-header-gradient h-32 p-md flex flex-col justify-between relative text-white">
+                              <div className="flex justify-between items-start">
+                                <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold">
+                                  5 MINS
+                                </span>
+                                <span
+                                  className="material-symbols-outlined text-white text-3xl opacity-80"
+                                  style={{ fontVariationSettings: "'FILL' 1" }}
+                                >
+                                  trophy
+                                </span>
+                              </div>
+                              <h3 className="font-headline-md text-headline-md leading-tight">{test.title}</h3>
+                            </div>
+                            <div className="p-lg flex-1 flex flex-col">
+                              <div className="mb-md">
+                                <span className="font-label-md text-label-md text-error uppercase block mb-2">
+                                  Chapters Covered
+                                </span>
+                                <ul className="space-y-2">
+                                  <li className="flex items-center gap-2 text-on-surface-variant text-sm">
+                                    <span className="material-symbols-outlined text-sm text-primary">
+                                      check_circle
+                                    </span>
+                                    {test.chapterRange}
+                                  </li>
+                                </ul>
+                              </div>
+                              <div className="mt-auto pt-md border-t border-outline-variant/10 flex items-center justify-between">
+                                <div className="flex flex-col">
+                                  <span className="text-xs text-on-surface-variant">Attempts Completed</span>
+                                  <span className="font-bold text-on-surface">
+                                    {testAttempts.length} attempts
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={() => startQuiz(selectedCourse, test.id)}
+                                  className="brand-gradient-bg text-white px-6 py-2.5 rounded-lg font-bold text-sm shadow-md transition-all active:scale-95 border-none"
+                                >
+                                  Start Test
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {/* 3. Analytics Tab */}
+          {activeTab === 'analytics' && (
+            <>
+              <div className="mb-xl">
+                <p className="eyebrow">Learning Analytics</p>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Your Performance</h2>
+                <p className="text-on-surface-variant mt-1">Review test marks and subject-wise averages</p>
               </div>
 
-              <dl className="profile-list learning-profile">
-                <div>
-                  <dt>School</dt>
-                  <dd>{studentProfile.record?.schoolName ?? 'School'}</dd>
+              <section className="grid grid-cols-2 lg:grid-cols-4 gap-lg mb-xl">
+                <div className="glass-card p-xl rounded-2xl">
+                  <span className="material-symbols-outlined text-primary mb-2 text-2xl">grade</span>
+                  <p className="text-xs text-on-surface-variant font-bold">AVERAGE SCORE</p>
+                  <h3 className="font-headline-lg text-[24px] font-bold text-on-surface mt-1">{averageScore}%</h3>
                 </div>
-                <div>
-                  <dt>Email</dt>
-                  <dd>{studentProfile.record?.email ?? userProfile?.email}</dd>
+                <div className="glass-card p-xl rounded-2xl">
+                  <span className="material-symbols-outlined text-secondary mb-2 text-2xl">verified</span>
+                  <p className="text-xs text-on-surface-variant font-bold">HIGHEST SCORE</p>
+                  <h3 className="font-headline-lg text-[24px] font-bold text-on-surface mt-1">{highestScore}%</h3>
                 </div>
-                <div>
-                  <dt>Status</dt>
-                  <dd>
-                    <span className="status-badge approved">{studentProfile.record?.status ?? 'active'}</span>
-                  </dd>
+                <div className="glass-card p-xl rounded-2xl">
+                  <span className="material-symbols-outlined text-error mb-2 text-2xl">arrow_downward</span>
+                  <p className="text-xs text-on-surface-variant font-bold">LOWEST SCORE</p>
+                  <h3 className="font-headline-lg text-[24px] font-bold text-on-surface mt-1">{lowestScore}%</h3>
                 </div>
-                {joinedClass && (
-                  <>
-                    <div>
-                      <dt>Joined Class ID</dt>
-                      <dd>{joinedClass.classId}</dd>
-                    </div>
-                    <div>
-                      <dt>Class Section</dt>
-                      <dd>{joinedClass.className}</dd>
-                    </div>
-                    <div>
-                      <dt>Classroom Status</dt>
-                      <dd>
-                        <span className="status-badge approved">joined</span>
-                      </dd>
-                    </div>
-                  </>
-                )}
-              </dl>
+                <div className="glass-card p-xl rounded-2xl">
+                  <span className="material-symbols-outlined text-primary-fixed-dim mb-2 text-2xl">trending_up</span>
+                  <p className="text-xs text-on-surface-variant font-bold">CURRICULUM DONE</p>
+                  <h3 className="font-headline-lg text-[24px] font-bold text-on-surface mt-1">{completionPercentage}%</h3>
+                </div>
+              </section>
 
-              {showJoinForm && !joinedClass && (
-                <form className="login-form join-class-form" onSubmit={handleJoinClass}>
-                  <label>
-                    Class ID
-                    <input
-                      autoCapitalize="characters"
-                      placeholder="CLS-..."
-                      value={classId}
-                      onChange={(event) => setClassId(event.target.value)}
-                    />
-                  </label>
-                  <button className="primary-button" disabled={joining} type="submit">
-                    {joining ? 'Joining...' : 'Submit'}
-                  </button>
-                </form>
-              )}
-            </section>
-          </>
-        )}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
+                <article className="glass-card p-xl rounded-2xl">
+                  <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-md">Subject Performance</h3>
+                  <div className="space-y-sm">
+                    {subjectAverages.length ? subjectAverages.map((subject) => (
+                      <div key={subject.subject} className="flex justify-between items-center py-2 border-b border-outline-variant/10">
+                        <strong className="text-on-surface">{subject.subject}</strong>
+                        <span className="px-3 py-1 bg-primary/10 text-primary font-bold rounded-full text-sm">{subject.average}% average</span>
+                      </div>
+                    )) : <p className="text-on-surface-variant">No subject attempts yet.</p>}
+                  </div>
+                </article>
+
+                <article className="glass-card p-xl rounded-2xl">
+                  <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-md">Recent Quiz Attempts</h3>
+                  <div className="space-y-sm">
+                    {attempts.records.length ? attempts.records.slice(0, 5).map((attempt) => (
+                      <div key={attempt.id} className="flex justify-between items-center py-2 border-b border-outline-variant/10 text-sm">
+                        <div>
+                          <strong className="text-on-surface block">{attempt.subject} · {attempt.testTitle}</strong>
+                          <span className="text-xs text-on-surface-variant">Attempt #{attempt.attemptNumber}</span>
+                        </div>
+                        <span className="font-bold text-primary">{attempt.percentage}%</span>
+                      </div>
+                    )) : <p className="text-on-surface-variant">No attempts submitted yet.</p>}
+                  </div>
+                </article>
+              </div>
+            </>
+          )}
+
+          {/* 4. Profile Tab */}
+          {activeTab === 'profile' && (
+            <>
+              <div className="mb-xl">
+                <p className="eyebrow">Student Settings</p>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Student Profile</h2>
+                <p className="text-on-surface-variant mt-1">Manage class membership and account information</p>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+                <div className="lg:col-span-2 space-y-lg">
+                  <article className="glass-card p-xl rounded-2xl">
+                    <div className="flex justify-between items-center mb-md border-b border-outline-variant/10 pb-sm">
+                      <h3 className="font-headline-md text-headline-md text-on-surface font-bold">Personal Details</h3>
+                      {!joinedClass && (
+                        <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setShowJoinForm((current) => !current)}>
+                          <span className="material-symbols-outlined text-sm">add</span> Join Class
+                        </button>
+                      )}
+                    </div>
+                    <dl className="grid grid-cols-1 md:grid-cols-2 gap-y-lg gap-x-xl text-sm">
+                      <div className="space-y-sm">
+                        <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                          <span className="material-symbols-outlined text-primary text-[18px]">person</span>
+                          Full Name
+                        </dt>
+                        <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student'}</dd>
+                      </div>
+                      <div className="space-y-sm">
+                        <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                          <span className="material-symbols-outlined text-primary text-[18px]">mail</span>
+                          Email Address
+                        </dt>
+                        <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{studentProfile.record?.email ?? userProfile?.email}</dd>
+                      </div>
+                      <div className="space-y-sm">
+                        <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                          <span className="material-symbols-outlined text-primary text-[18px]">location_city</span>
+                          School Name
+                        </dt>
+                        <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{studentProfile.record?.schoolName ?? 'School'}</dd>
+                      </div>
+                      <div className="space-y-sm">
+                        <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                          <span className="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+                          Account Status
+                        </dt>
+                        <dd className="pl-[22px]">
+                          <span className="status-badge approved text-xs inline-flex items-center gap-xs">
+                            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                            {studentProfile.record?.status ?? 'active'}
+                          </span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </article>
+
+                  {showJoinForm && !joinedClass && (
+                    <article className="glass-card p-xl rounded-2xl">
+                      <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-md">Join Classroom</h3>
+                      <form className="login-form join-class-form" onSubmit={handleJoinClass}>
+                        <label className="text-sm font-bold text-on-surface">
+                          Class ID (Provided by Teacher)
+                          <input
+                            autoCapitalize="characters"
+                            placeholder="CLS-..."
+                            value={classId}
+                            onChange={(event) => setClassId(event.target.value)}
+                            className="w-full bg-surface-container-low border border-outline-variant/30 rounded-xl px-4 py-2 mt-2 focus:ring-2 focus:ring-primary focus:bg-white transition-all text-body-md"
+                          />
+                        </label>
+                        <button className="brand-gradient-bg text-white px-lg py-sm rounded-xl font-bold text-sm shadow-md transition-all active:scale-95 border-none mt-2" disabled={joining} type="submit">
+                          {joining ? 'Joining...' : 'Submit'}
+                        </button>
+                      </form>
+                    </article>
+                  )}
+                </div>
+
+                <div className="space-y-lg">
+                  <article className="glass-card p-xl rounded-2xl">
+                    <h3 className="font-headline-md text-headline-md text-on-surface font-bold mb-md">Classroom Status</h3>
+                    {joinedClass ? (
+                      <dl className="space-y-lg text-sm">
+                        <div className="space-y-sm">
+                          <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-primary text-[18px]">tag</span>
+                            Class ID
+                          </dt>
+                          <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{joinedClass.classId}</dd>
+                        </div>
+                        <div className="space-y-sm">
+                          <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-primary text-[18px]">grid_view</span>
+                            Section
+                          </dt>
+                          <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{joinedClass.className}</dd>
+                        </div>
+                        <div className="space-y-sm">
+                          <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-primary text-[18px]">person</span>
+                            Teacher
+                          </dt>
+                          <dd className="text-on-surface font-semibold text-body-md pl-[22px]">{teacherProfile?.fullName || joinedClass.teacherName || '—'}</dd>
+                        </div>
+                        <div className="space-y-sm">
+                          <dt className="font-bold text-on-surface-variant uppercase text-xs flex items-center gap-xs">
+                            <span className="material-symbols-outlined text-primary text-[18px]">verified_user</span>
+                            Status
+                          </dt>
+                          <dd className="pl-[22px]">
+                            <span className="status-badge approved text-xs inline-flex items-center gap-xs">
+                              <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
+                              joined
+                            </span>
+                          </dd>
+                        </div>
+                      </dl>
+                    ) : (
+                      <p className="text-on-surface-variant text-sm">
+                        You have not joined any classroom yet. Use a Class ID to request access.
+                      </p>
+                    )}
+                  </article>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
       </main>
     </div>
   )
@@ -1593,6 +2745,12 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
   const [teacherSearch, setTeacherSearch] = useState('')
   const [teacherFilter, setTeacherFilter] = useState<'all' | 'active'>('all')
   const [teacherPage, setTeacherPage] = useState(1)
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'approvals' | 'teachers'>('dashboard')
+  const getSidebarBtnClass = (isActive: boolean) =>
+    isActive
+      ? "w-full flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container rounded-xl font-bold shadow-lg transition-transform active:scale-95 border-none cursor-pointer text-left"
+      : "w-full flex items-center gap-3 px-4 py-3 text-tertiary-fixed-dim hover:bg-tertiary-container/20 hover:text-white hover:scale-[1.02] transition-all duration-200 rounded-xl cursor-pointer text-left bg-transparent border-none"
+  const [isDark, setIsDark] = useState(false)
   const schoolId = userProfile?.schoolId
 
   const schoolConstraints = useMemo<QueryConstraint[]>(
@@ -1708,207 +2866,650 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
     teachers.error
 
   return (
-    <main className="school-dashboard">
-      <header className="school-dashboard-header">
-        <div className="school-logo large">
-          {school?.logoUrl ? (
-            <img alt={`${school.schoolName} logo`} src={school.logoUrl} />
-          ) : (
-            school?.schoolName.charAt(0).toUpperCase() ?? 'S'
-          )}
-        </div>
-        <div className="school-dashboard-title">
-          <p className="eyebrow">School Admin Dashboard</p>
-          <h1>{school?.schoolName ?? 'School Dashboard'}</h1>
-          <dl>
-            <div>
-              <dt>Principal</dt>
-              <dd>{school?.principalName ?? userProfile?.fullName}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd>{school?.email ?? userProfile?.email}</dd>
-            </div>
-            <div>
-              <dt>School Code</dt>
-              <dd>
-                <button
-                  className="inline-copy-button strong"
-                  type="button"
-                  onClick={copySchoolCode}
-                >
-                  <Clipboard aria-hidden="true" />
-                  {school?.schoolCode ?? 'Pending'}
-                </button>
-              </dd>
-            </div>
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <span className="status-badge approved">
-                  {school?.status ?? 'approved'}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Created Date</dt>
-              <dd>{formatTimestamp(school?.createdAt)}</dd>
-            </div>
-          </dl>
-        </div>
-        <button className="secondary-icon-button" type="button" onClick={() => signOut(auth)}>
-          <LogOut aria-hidden="true" />
-          Logout
-        </button>
-      </header>
-
-      {firstError ? <ErrorState message={firstError} /> : null}
-
-      <section className="stats-grid">
-        <StatCard
-          icon={UserRoundCheck}
-          label="Total Teachers"
-          loading={teachers.loading}
-          value={teachers.count}
-        />
-        <StatCard
-          icon={GraduationCap}
-          label="Total Students"
-          loading={students.loading}
-          value={students.count}
-        />
-        <StatCard icon={School} label="Classes" loading={classes.loading} value={classes.count} />
-        <StatCard
-          icon={BookOpen}
-          label="Courses"
-          loading={courses.loading}
-          value={courses.count}
-        />
-      </section>
-
-      <section className="dashboard-section">
-        <div className="page-heading split-heading">
+    <div className={`min-h-screen bg-background text-on-surface flex ${isDark ? 'dark' : ''}`}>
+      {/* SideNavBar */}
+      <aside className="w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300">
+        <div className="flex items-center gap-3 mb-xl px-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
+            SH
+          </div>
           <div>
-            <p className="eyebrow">Approval Queue</p>
-            <h2>Teacher Approval Requests</h2>
+            <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
+            <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">School Portal</p>
           </div>
         </div>
-        {pendingTeacherRequests.loading ? <SkeletonGrid items={2} /> : null}
-        {!pendingTeacherRequests.loading && pendingTeacherRequests.requests.length === 0 ? (
-          <EmptyState message="No pending teacher requests." />
-        ) : null}
-        <div className="school-grid">
-          {pendingTeacherRequests.requests.map((request) => (
-            <article className="school-card" key={request.id}>
-              <div className="school-card-header">
-                <div className="school-logo">{request.fullName.charAt(0).toUpperCase()}</div>
-                <span className="status-badge pending">Pending</span>
-              </div>
-              <h3>{request.fullName}</h3>
-              <dl>
-                <div>
-                  <dt>Email</dt>
-                  <dd>{request.email}</dd>
-                </div>
-                <div>
-                  <dt>Requested Date</dt>
-                  <dd>{formatTimestamp(request.requestedDate)}</dd>
-                </div>
-              </dl>
-              <div className="card-actions two-actions">
-                <button type="button" onClick={() => approveTeacher(request.id)}>
-                  <Check aria-hidden="true" />
-                  Approve
-                </button>
-                <button type="button" onClick={() => rejectTeacher(request.id)}>
-                  <X aria-hidden="true" />
-                  Reject
-                </button>
-              </div>
-            </article>
-          ))}
+        <nav className="flex-1 space-y-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dashboard')}
+            className={getSidebarBtnClass(activeTab === 'dashboard')}
+          >
+            <span className="material-symbols-outlined">dashboard</span>
+            <span className="font-label-md text-label-md">Dashboard</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('approvals')}
+            className={getSidebarBtnClass(activeTab === 'approvals')}
+          >
+            <span className="material-symbols-outlined">person_add</span>
+            <span className="font-label-md text-label-md">Teacher Requests</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('teachers')
+              setTeacherPage(1)
+            }}
+            className={getSidebarBtnClass(activeTab === 'teachers')}
+          >
+            <span className="material-symbols-outlined">group</span>
+            <span className="font-label-md text-label-md">Manage Teachers</span>
+          </button>
+        </nav>
+        <div className="mt-auto border-t border-white/10 pt-lg">
+          <button
+            type="button"
+            onClick={() => signOut(auth)}
+            className="w-full flex items-center gap-3 px-4 py-3 bg-transparent text-error hover:bg-error/10 rounded-xl font-bold transition-all border-none text-left cursor-pointer"
+          >
+            <span className="material-symbols-outlined">logout</span>
+            <span className="font-label-md text-label-md">Logout</span>
+          </button>
         </div>
-      </section>
+      </aside>
 
-      <section className="dashboard-section">
-        <div className="page-heading split-heading">
-          <div>
-            <p className="eyebrow">Directory</p>
-            <h2>Manage Teachers</h2>
-          </div>
-          <div className="teacher-tools">
-            <label className="search-box">
-              <Search aria-hidden="true" />
-              <input
-                placeholder="Search teachers"
-                type="search"
-                value={teacherSearch}
-                onChange={(event) => {
-                  setTeacherSearch(event.target.value)
-                  setTeacherPage(1)
-                }}
-              />
-            </label>
-            <select
-              value={teacherFilter}
-              onChange={(event) => setTeacherFilter(event.target.value as 'all' | 'active')}
+      <div className="flex-1 ml-[280px] min-h-screen bg-background flex flex-col">
+        {/* Sticky Header */}
+        <header className="flex justify-between items-center h-16 px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
+          <div className="flex items-center gap-md flex-1"></div>
+          <div className="flex items-center gap-lg">
+            <button
+              aria-label="Toggle theme"
+              type="button"
+              className="p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant cursor-pointer border-none bg-transparent flex items-center justify-center"
+              onClick={() => setIsDark((current) => !current)}
             >
-              <option value="all">All teachers</option>
-              <option value="active">Active</option>
-            </select>
+              {isDark ? (
+                <span className="material-symbols-outlined text-[20px]">light_mode</span>
+              ) : (
+                <span className="material-symbols-outlined text-[20px]">dark_mode</span>
+              )}
+            </button>
+            <div className="flex items-center gap-md border-l border-outline-variant/20 pl-lg">
+              <div className="text-right">
+                <p className="font-label-md text-label-md text-on-surface leading-tight font-bold">{school?.schoolName ?? 'School Admin'}</p>
+                <p className="text-[10px] text-on-surface-variant mt-0.5">Principal: {school?.principalName ?? userProfile?.fullName}</p>
+              </div>
+              <div className="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/10 text-primary font-bold text-headline-md shadow-sm">
+                {(school?.schoolName || 'S').charAt(0).toUpperCase()}
+              </div>
+            </div>
           </div>
-        </div>
+        </header>
 
-        {activeTeacherRequests.loading ? <SkeletonGrid items={2} /> : null}
-        {!activeTeacherRequests.loading && pagedTeachers.length === 0 ? (
-          <EmptyState message="No teachers found." />
-        ) : null}
-        {pagedTeachers.length > 0 ? (
-          <section className="table-card">
-            {pagedTeachers.map((teacher) => (
-              <article className="table-row teachers-row" key={teacher.id}>
+        <main className="p-xl min-h-[calc(100vh-64px)] flex flex-col">
+          {firstError ? <ErrorState message={firstError} /> : null}
+
+          {activeTab === 'dashboard' && (
+            <>
+              {/* Dashboard Header */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
                 <div>
-                  <strong>{teacher.fullName}</strong>
-                  <span>{teacher.email}</span>
+                  <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Realtime Overview</span>
+                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">
+                    {school?.schoolName ?? 'School'} Dashboard
+                  </h2>
+                  <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
+                    Welcome back, Principal {school?.principalName ?? userProfile?.fullName ?? 'Admin'}. Here's your real-time academic overview.
+                  </p>
                 </div>
-                <span>{teacher.subjects.length ? teacher.subjects.join(', ') : 'No subjects'}</span>
-                <span className="status-badge approved">Active</span>
-                <time>{formatTimestamp(teacher.joinedDate)}</time>
-                <div className="row-actions">
-                  <button aria-label="Edit teacher" type="button">
-                    <Pencil aria-hidden="true" />
-                  </button>
-                  <button aria-label="Disable teacher" type="button">
-                    <ToggleLeft aria-hidden="true" />
-                  </button>
-                  <button aria-label="Delete teacher" type="button">
-                    <Trash2 aria-hidden="true" />
+                <div className="flex gap-md">
+                  <button className="flex items-center gap-sm px-lg py-md border border-primary text-primary rounded-xl font-bold hover:bg-primary/5 transition-all cursor-pointer bg-transparent">
+                    <span className="material-symbols-outlined text-sm">download</span>
+                    Export CSV
                   </button>
                 </div>
-              </article>
-            ))}
-          </section>
-        ) : null}
-        <div className="pagination">
-          <button
-            disabled={currentPage === 1}
-            type="button"
-            onClick={() => setTeacherPage((page) => Math.max(1, page - 1))}
-          >
-            Previous
-          </button>
-          <span>
-            Page {currentPage} of {pageCount}
-          </span>
-          <button
-            disabled={currentPage === pageCount}
-            type="button"
-            onClick={() => setTeacherPage((page) => Math.min(pageCount, page + 1))}
-          >
-            Next
-          </button>
-        </div>
-      </section>
-    </main>
+              </div>
+
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-lg mb-xl">
+                {/* Total Teachers */}
+                <div className="glass-card p-lg rounded-[24px] transition-transform hover:scale-[1.02] duration-300 group cursor-default flex flex-col justify-between min-h-[140px]">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-all duration-300">
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>groups</span>
+                    </div>
+                    <span className="text-[12px] text-emerald-600 font-label-md bg-emerald-500/10 px-2 py-0.5 rounded-full font-bold">+0% this week</span>
+                  </div>
+                  <div>
+                    <h3 className="font-label-md text-on-surface-variant uppercase tracking-wider text-xs font-bold">Total Teachers</h3>
+                    <p className="text-3xl font-extrabold text-on-surface mt-1">
+                      {teachers.loading ? '...' : teachers.count}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Total Students */}
+                <div className="glass-card p-lg rounded-[24px] transition-transform hover:scale-[1.02] duration-300 group cursor-default flex flex-col justify-between min-h-[140px]">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 bg-secondary/10 rounded-2xl flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-on-secondary transition-all duration-300">
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
+                    </div>
+                    <span className="text-[12px] text-emerald-600 font-label-md bg-emerald-500/10 px-2 py-0.5 rounded-full font-bold">+0% this week</span>
+                  </div>
+                  <div>
+                    <h3 className="font-label-md text-on-surface-variant uppercase tracking-wider text-xs font-bold">Total Students</h3>
+                    <p className="text-3xl font-extrabold text-on-surface mt-1">
+                      {students.loading ? '...' : students.count}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Classes */}
+                <div className="glass-card p-lg rounded-[24px] transition-transform hover:scale-[1.02] duration-300 group cursor-default flex flex-col justify-between min-h-[140px]">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-on-primary transition-all duration-300">
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>meeting_room</span>
+                    </div>
+                    <span className="text-[12px] text-emerald-600 font-label-md bg-emerald-500/10 px-2 py-0.5 rounded-full font-bold">+0% this week</span>
+                  </div>
+                  <div>
+                    <h3 className="font-label-md text-on-surface-variant uppercase tracking-wider text-xs font-bold">Classes</h3>
+                    <p className="text-3xl font-extrabold text-on-surface mt-1">
+                      {classes.loading ? '...' : classes.count}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Courses */}
+                <div className="glass-card p-lg rounded-[24px] transition-transform hover:scale-[1.02] duration-300 group cursor-default flex flex-col justify-between min-h-[140px]">
+                  <div className="flex justify-between items-start">
+                    <div className="w-12 h-12 bg-surface-container-highest rounded-2xl flex items-center justify-center text-on-surface-variant group-hover:bg-on-surface-variant group-hover:text-surface transition-all duration-300">
+                      <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>library_books</span>
+                    </div>
+                    <span className="text-[12px] text-amber-600 font-label-md bg-amber-500/10 px-2 py-0.5 rounded-full font-bold">Pending Setup</span>
+                  </div>
+                  <div>
+                    <h3 className="font-label-md text-on-surface-variant uppercase tracking-wider text-xs font-bold">Courses</h3>
+                    <p className="text-3xl font-extrabold text-on-surface mt-1">
+                      {courses.loading ? '...' : courses.count}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom Layout Details */}
+              <div className="w-full">
+                {/* School Information Section */}
+                <div className="glass-card p-lg rounded-[24px] relative overflow-hidden">
+                  <div className="absolute -top-12 -right-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl"></div>
+                  <div className="relative z-10 flex flex-col lg:flex-row justify-between items-stretch gap-lg">
+                    <div className="flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center gap-sm mb-lg">
+                          <span className="material-symbols-outlined text-primary">info</span>
+                          <h3 className="font-headline-md text-headline-md text-on-surface font-bold">School Information</h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-md">
+                          <div className="flex flex-col gap-xs p-md bg-surface-container-low rounded-2xl border border-outline-variant/10">
+                            <p className="text-[12px] text-on-surface-variant font-bold uppercase tracking-wider">Principal</p>
+                            <div className="flex items-center gap-md">
+                              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                                <span className="material-symbols-outlined text-primary text-[18px]">person</span>
+                              </div>
+                              <p className="font-body-md text-body-md text-on-surface font-semibold">
+                                {school?.principalName ?? userProfile?.fullName ?? 'Admin'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col gap-xs p-md bg-surface-container-low rounded-2xl border border-outline-variant/10">
+                            <p className="text-[12px] text-on-surface-variant font-bold uppercase tracking-wider">School Code</p>
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-md">
+                                <div className="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center">
+                                  <span className="material-symbols-outlined text-secondary text-[18px]">pin</span>
+                                </div>
+                                <p className="font-body-md text-body-md text-on-surface font-semibold">
+                                  {school?.schoolCode ?? 'Pending'}
+                                </p>
+                              </div>
+                              {school?.schoolCode && (
+                                <button
+                                  type="button"
+                                  onClick={copySchoolCode}
+                                  className="px-2.5 py-1 bg-surface-container-low text-on-surface hover:bg-surface-container-high active:scale-95 rounded-lg flex items-center gap-1 border border-outline-variant/30 transition-transform cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                                  <span className="font-label-md text-xs font-bold">Copy</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col gap-xs p-md bg-surface-container-low rounded-2xl border border-outline-variant/10">
+                            <p className="text-[12px] text-on-surface-variant font-bold uppercase tracking-wider">Created Date</p>
+                            <div className="flex items-center gap-md">
+                              <div className="w-8 h-8 rounded-full bg-tertiary-fixed-dim/20 flex items-center justify-center">
+                                <span className="material-symbols-outlined text-on-tertiary-fixed-variant text-[18px]">calendar_today</span>
+                              </div>
+                              <p className="font-body-md text-body-md text-on-surface font-semibold">
+                                {formatTimestamp(school?.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-lg bg-gradient-to-br from-primary to-secondary rounded-2xl text-white shadow-lg shadow-primary/20 w-full lg:w-80 flex flex-col justify-center">
+                      <h4 className="font-label-md text-label-md mb-sm font-bold text-xs uppercase tracking-wider">Setup Progress</h4>
+                      <div className="h-2 w-full bg-white/20 rounded-full overflow-hidden mb-md">
+                        <div className="h-full bg-white rounded-full" style={{ width: '25%' }}></div>
+                      </div>
+                      <p className="text-sm opacity-90">Your portal is 25% configured. Add courses to increase efficiency.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions Row */}
+              <div className="mt-xl grid grid-cols-1 md:grid-cols-3 gap-lg">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('approvals')}
+                  className="flex items-center gap-md p-lg glass-card rounded-[20px] group hover:bg-primary transition-all border-none bg-transparent cursor-pointer text-left w-full"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center group-hover:bg-white group-hover:text-primary transition-colors">
+                    <span className="material-symbols-outlined">add_circle</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface font-bold group-hover:text-white transition-colors">Add New Teacher</p>
+                    <p className="text-xs text-on-surface-variant group-hover:text-white/80 transition-colors">Manage staffing roster</p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  className="flex items-center gap-md p-lg glass-card rounded-[20px] group hover:bg-secondary transition-all border-none bg-transparent cursor-pointer text-left w-full"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-secondary/10 text-secondary flex items-center justify-center group-hover:bg-white group-hover:text-secondary transition-colors">
+                    <span className="material-symbols-outlined">person_add_alt</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface font-bold group-hover:text-white transition-colors">Register Student</p>
+                    <p className="text-xs text-on-surface-variant group-hover:text-white/80 transition-colors">Enrol new learners</p>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('teachers')}
+                  className="flex items-center gap-md p-lg glass-card rounded-[20px] group hover:bg-inverse-surface transition-all border-none bg-transparent cursor-pointer text-left w-full"
+                >
+                  <div className="w-12 h-12 rounded-xl bg-inverse-surface/10 text-inverse-surface flex items-center justify-center group-hover:bg-white group-hover:text-inverse-surface transition-colors">
+                    <span className="material-symbols-outlined">analytics</span>
+                  </div>
+                  <div>
+                    <p className="font-label-md text-label-md text-on-surface font-bold group-hover:text-white transition-colors">Generate Reports</p>
+                    <p className="text-xs text-on-surface-variant group-hover:text-white/80 transition-colors">Academic data insights</p>
+                  </div>
+                </button>
+              </div>
+            </>
+          )}
+
+          {activeTab === 'approvals' && (
+            <>
+              {/* Page Header */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
+                <div>
+                  <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Approval Queue</span>
+                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Teacher Approval Requests</h2>
+                  <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
+                    Review and manage onboarding applications for new teaching staff.
+                  </p>
+                </div>
+                <div className="flex gap-md">
+                  <button className="flex items-center gap-sm px-lg py-md border border-outline-variant/30 rounded-xl font-bold text-on-surface hover:bg-white transition-all hover:shadow-sm bg-transparent cursor-pointer">
+                    <span className="material-symbols-outlined text-md">filter_list</span>
+                    Filter
+                  </button>
+                </div>
+              </div>
+
+              {pendingTeacherRequests.loading ? <SkeletonGrid items={2} /> : null}
+
+              {!pendingTeacherRequests.loading && pendingTeacherRequests.requests.length === 0 ? (
+                <section className="flex-1 flex items-center justify-center py-xl">
+                  <div className="w-full max-w-4xl glass-card rounded-[32px] p-xl flex flex-col items-center text-center shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)]">
+                    <div className="relative w-64 h-64 mb-xl flex items-center justify-center">
+                      {/* Atmospheric Background Blob */}
+                      <div className="absolute inset-0 bg-primary/10 rounded-full blur-[60px] animate-pulse"></div>
+                      {/* SVG Illustration */}
+                      <div className="relative z-10 w-full h-full flex items-center justify-center">
+                        <div className="w-48 h-48 bg-surface-container-highest rounded-[40px] flex items-center justify-center rotate-3 border-2 border-white/60 shadow-inner">
+                          <span className="material-symbols-outlined text-8xl text-primary/30" style={{ fontVariationSettings: "'wght' 200" }}>inbox</span>
+                        </div>
+                        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-white/40 backdrop-blur-sm rounded-[40px] flex items-center justify-center -rotate-6 border-2 border-white/60 shadow-lg">
+                          <span className="material-symbols-outlined text-8xl text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>how_to_reg</span>
+                        </div>
+                      </div>
+                    </div>
+                    <h3 className="font-headline-md text-headline-md text-on-surface mb-sm font-bold">No pending teacher requests</h3>
+                    <p className="font-body-md text-body-md text-on-surface-variant max-w-md mb-xl leading-relaxed">
+                      Great work! You've successfully processed all teacher applications. New requests from prospective educators will appear here for your review.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-lg w-full mt-lg">
+                      <div className="p-lg rounded-2xl bg-surface-container-low/50 border border-outline-variant/10 text-left">
+                        <span className="material-symbols-outlined text-primary mb-sm">history</span>
+                        <h4 className="font-label-md text-label-md text-on-surface font-bold">Recent Approvals</h4>
+                        <p className="text-xs text-on-surface-variant">Academic registrations processing successfully.</p>
+                      </div>
+                      <div className="p-lg rounded-2xl bg-surface-container-low/50 border border-outline-variant/10 text-left">
+                        <span className="material-symbols-outlined text-primary mb-sm">analytics</span>
+                        <h4 className="font-label-md text-label-md text-on-surface font-bold">Staffing Goal</h4>
+                        <p className="text-xs text-on-surface-variant">Faculty credentials auto-validated.</p>
+                      </div>
+                      <div className="p-lg rounded-2xl bg-surface-container-low/50 border border-outline-variant/10 text-left">
+                        <span className="material-symbols-outlined text-primary mb-sm">sync</span>
+                        <h4 className="font-label-md text-label-md text-on-surface font-bold">Auto-Sync</h4>
+                        <p className="text-xs text-on-surface-variant">Database active and synchronized.</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
+              {!pendingTeacherRequests.loading && pendingTeacherRequests.requests.length > 0 ? (
+                <div className="space-y-md">
+                  {pendingTeacherRequests.requests.map((request) => (
+                    <div key={request.id} className="glass-card rounded-2xl p-lg flex flex-col md:flex-row items-center justify-between group hover:border-primary/40 transition-all duration-300">
+                      {/* Left block (icon + teacher info) */}
+                      <div className="flex items-center gap-lg w-full md:w-1/3">
+                        <div className="w-14 h-14 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-110 transition-transform overflow-hidden font-bold text-headline-md">
+                          {request.fullName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <h4 className="font-headline-md text-[20px] text-on-surface font-bold">{request.fullName}</h4>
+                          <p className="font-body-md text-body-md text-on-surface-variant">{request.email}</p>
+                        </div>
+                      </div>
+
+                      {/* Middle block (subjects / date) */}
+                      <div className="flex items-center gap-gutter w-full md:w-1/3 justify-start md:justify-center mt-md md:mt-0">
+                        <div className="text-left">
+                          <p className="font-label-md text-[12px] text-on-surface-variant mb-1">Subjects & Requested Date</p>
+                          <div className="flex flex-col gap-0.5">
+                            <span className="font-body-md text-body-md font-semibold">
+                              {request.subjects && request.subjects.length > 0
+                                ? request.subjects.join(', ')
+                                : 'No subjects listed'}
+                            </span>
+                            <span className="text-[12px] text-on-surface-variant">Requested: {formatTimestamp(request.requestedDate)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right block (actions) */}
+                      <div className="flex items-center justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
+                        <div className="flex gap-md w-full justify-end">
+                          <button
+                            type="button"
+                            onClick={() => approveTeacher(request.id)}
+                            className="bg-gradient-to-br from-primary to-secondary text-white font-bold py-2.5 px-5 rounded-xl shadow-md hover:scale-[1.03] active:scale-95 transition-all flex items-center gap-1 border-none text-sm cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-sm">check</span>
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => rejectTeacher(request.id)}
+                            className="border border-error/35 bg-white text-error hover:bg-error/5 font-bold py-2.5 px-5 rounded-xl hover:shadow-sm transition-all flex items-center gap-1 text-sm cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-sm">close</span>
+                            Reject
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </>
+          )}
+
+          {activeTab === 'teachers' && (
+            <>
+              {/* Page Header */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
+                <div>
+                  <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Directory</span>
+                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Manage Teachers</h2>
+                  <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
+                    Directory of {school?.schoolName || 'GHS Kallya'} academic staff and instructors.
+                  </p>
+                </div>
+                <div className="flex gap-md">
+                  <button className="px-lg py-md border border-primary text-primary rounded-xl font-bold flex items-center gap-sm hover:bg-primary/5 transition-all bg-transparent cursor-pointer">
+                    <span className="material-symbols-outlined text-sm">download</span>
+                    Export List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('approvals')}
+                    className="px-lg py-md bg-gradient-to-br from-primary to-secondary text-white rounded-xl font-bold flex items-center gap-sm transition-all border-none cursor-pointer shadow-md"
+                  >
+                    <span className="material-symbols-outlined text-sm">person_add</span>
+                    Add New Teacher
+                  </button>
+                </div>
+              </div>
+
+              {/* Dashboard Stats Summary */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-lg mb-xl">
+                <div className="glass-card p-lg rounded-xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)]">
+                  <p className="text-on-surface-variant font-label-md text-label-md mb-sm font-bold text-xs uppercase tracking-wider">Total Teachers</p>
+                  <h3 className="text-3xl font-extrabold text-primary">{filteredTeachers.length}</h3>
+                  <div className="mt-md flex items-center text-emerald-600 font-label-md text-[12px] font-bold">
+                    <span className="material-symbols-outlined text-[16px] mr-1">trending_up</span>
+                    +0% from last term
+                  </div>
+                </div>
+
+                <div className="glass-card p-lg rounded-xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)]">
+                  <p className="text-on-surface-variant font-label-md text-label-md mb-sm font-bold text-xs uppercase tracking-wider">Active Staff</p>
+                  <h3 className="text-3xl font-extrabold text-secondary">{activeTeacherRequests.requests.length}</h3>
+                  <div className="mt-md flex items-center text-on-surface-variant font-label-md text-[12px] font-bold">
+                    <span className="material-symbols-outlined text-[16px] mr-1">check_circle</span>
+                    95% attendance rate
+                  </div>
+                </div>
+
+                <div className="glass-card p-lg rounded-xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)]">
+                  <p className="text-on-surface-variant font-label-md text-label-md mb-sm font-bold text-xs uppercase tracking-wider">Pending Approval</p>
+                  <h3 className="text-3xl font-extrabold text-on-surface">{pendingTeacherRequests.requests.length}</h3>
+                  <div className="mt-md flex items-center text-amber-600 font-label-md text-[12px] font-bold">
+                    <span className="material-symbols-outlined text-[16px] mr-1">priority_high</span>
+                    Needs review
+                  </div>
+                </div>
+
+                <div className="glass-card p-lg rounded-xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)]">
+                  <p className="text-on-surface-variant font-label-md text-label-md mb-sm font-bold text-xs uppercase tracking-wider">Avg. Experience</p>
+                  <h3 className="text-3xl font-extrabold text-on-surface">8.4 Yrs</h3>
+                  <div className="mt-md flex items-center text-primary font-label-md text-[12px] font-bold">
+                    <span className="material-symbols-outlined text-[16px] mr-1">star</span>
+                    Senior Faculty Level
+                  </div>
+                </div>
+              </div>
+
+              {/* Directory Section */}
+              <div className="glass-card rounded-2xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] overflow-hidden">
+                {/* Filters Bar */}
+                <div className="p-lg flex flex-col sm:flex-row items-center justify-between gap-md border-b border-outline-variant/20 bg-surface-container-low/30">
+                  <div className="flex flex-wrap items-center gap-md w-full sm:w-auto">
+                    <div className="flex bg-surface-container rounded-xl p-1 border border-outline-variant/10">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTeacherFilter('all')
+                          setTeacherPage(1)
+                        }}
+                        className={`px-4 py-2 font-bold rounded-lg text-label-md border-none cursor-pointer ${
+                          teacherFilter === 'all'
+                            ? 'bg-white text-primary shadow-sm'
+                            : 'text-on-surface-variant bg-transparent hover:text-primary transition-colors'
+                        }`}
+                      >
+                        All teachers
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTeacherFilter('active')
+                          setTeacherPage(1)
+                        }}
+                        className={`px-4 py-2 font-bold rounded-lg text-label-md border-none cursor-pointer ${
+                          teacherFilter === 'active'
+                            ? 'bg-white text-primary shadow-sm'
+                            : 'text-on-surface-variant bg-transparent hover:text-primary transition-colors'
+                        }`}
+                      >
+                        Active Only
+                      </button>
+                    </div>
+
+                    <div className="relative w-full sm:w-64">
+                      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+                      <input
+                        placeholder="Search teachers..."
+                        type="search"
+                        value={teacherSearch}
+                        onChange={(event) => {
+                          setTeacherSearch(event.target.value)
+                          setTeacherPage(1)
+                        }}
+                        className="w-full h-10 pl-10 pr-4 rounded-xl bg-surface-container-lowest border border-outline-variant/20 focus:ring-2 focus:ring-primary transition-all font-body-md text-body-md shadow-sm"
+                      />
+                    </div>
+                  </div>
+                  
+                  <p className="text-label-md text-on-surface-variant text-sm font-semibold">
+                    Showing {filteredTeachers.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} - {Math.min(currentPage * pageSize, filteredTeachers.length)} of {filteredTeachers.length} results
+                  </p>
+                </div>
+
+                {activeTeacherRequests.loading ? <SkeletonGrid items={2} /> : null}
+
+                {!activeTeacherRequests.loading && pagedTeachers.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center p-xl text-center">
+                    <span className="material-symbols-outlined text-5xl text-primary/30 mb-2">search_off</span>
+                    <h4 className="font-headline-md text-on-surface font-extrabold">No teachers found</h4>
+                    <p className="font-body-md text-on-surface-variant text-sm mt-1">Try adjusting your filters or search keywords.</p>
+                  </div>
+                ) : null}
+
+                {pagedTeachers.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-surface-container-low/50">
+                          <th className="p-lg font-label-md text-label-md text-on-surface-variant border-b border-outline-variant/10 font-bold uppercase text-xs">Teacher Details</th>
+                          <th className="p-lg font-label-md text-label-md text-on-surface-variant border-b border-outline-variant/10 font-bold uppercase text-xs">Subjects Assigned</th>
+                          <th className="p-lg font-label-md text-label-md text-on-surface-variant border-b border-outline-variant/10 font-bold uppercase text-xs">Status</th>
+                          <th className="p-lg font-label-md text-label-md text-on-surface-variant border-b border-outline-variant/10 font-bold uppercase text-xs">Date Joined</th>
+                          <th className="p-lg font-label-md text-label-md text-on-surface-variant border-b border-outline-variant/10 font-bold uppercase text-xs text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/10">
+                        {pagedTeachers.map((teacher) => (
+                          <tr className="hover:bg-surface-container-lowest transition-colors group" key={teacher.id}>
+                            <td className="p-lg">
+                              <div className="flex items-center gap-md">
+                                <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary font-bold text-headline-md shadow-sm">
+                                  {teacher.fullName.charAt(0).toUpperCase()}
+                                </div>
+                                <div>
+                                  <p className="font-label-md text-on-surface group-hover:text-primary transition-colors font-bold">{teacher.fullName}</p>
+                                  <p className="text-label-md font-normal text-on-surface-variant text-sm">{teacher.email}</p>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="p-lg">
+                              {teacher.subjects && teacher.subjects.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {teacher.subjects.map((sub, idx) => (
+                                    <span key={idx} className="px-2.5 py-0.5 bg-surface-container text-on-surface-variant rounded-full text-xs font-semibold">
+                                      {sub}
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="px-2.5 py-0.5 bg-surface-container text-on-surface-variant/60 rounded-full text-xs font-semibold italic">No subjects</span>
+                              )}
+                            </td>
+                            <td className="p-lg">
+                              <div className="flex items-center gap-sm">
+                                <span className="relative flex h-2.5 w-2.5">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+                                </span>
+                                <span className="text-label-md text-on-surface font-semibold text-sm">Active</span>
+                              </div>
+                            </td>
+                            <td className="p-lg">
+                              <p className="font-body-md text-body-md text-on-surface text-sm">{formatTimestamp(teacher.joinedDate)}</p>
+                            </td>
+                            <td className="p-lg text-right">
+                              <div className="flex items-center justify-end gap-md">
+                                <button className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary/5 transition-all bg-transparent border-none cursor-pointer" title="View Profile">
+                                  <span className="material-symbols-outlined text-[20px]">visibility</span>
+                                </button>
+                                <button className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-secondary hover:bg-secondary/5 transition-all bg-transparent border-none cursor-pointer" title="Edit Teacher">
+                                  <span className="material-symbols-outlined text-[20px]">edit</span>
+                                </button>
+                                <button className="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-error/5 transition-all bg-transparent border-none cursor-pointer" title="Delete Teacher">
+                                  <span className="material-symbols-outlined text-[20px]">delete</span>
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null}
+
+                {/* Pagination */}
+                {pageCount > 1 && (
+                  <div className="p-lg border-t border-outline-variant/20 flex items-center justify-between bg-surface-container-low/30">
+                    <button
+                      disabled={currentPage === 1}
+                      type="button"
+                      onClick={() => setTeacherPage((page) => Math.max(1, page - 1))}
+                      className="px-4 py-2 border border-outline-variant/30 text-on-surface hover:bg-white transition-all disabled:opacity-50 disabled:pointer-events-none rounded-xl font-bold cursor-pointer bg-transparent text-sm"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-sm font-semibold text-on-surface-variant">
+                      Page {currentPage} of {pageCount}
+                    </span>
+                    <button
+                      disabled={currentPage === pageCount}
+                      type="button"
+                      onClick={() => setTeacherPage((page) => Math.min(pageCount, page + 1))}
+                      className="px-4 py-2 border border-outline-variant/30 text-on-surface hover:bg-white transition-all disabled:opacity-50 disabled:pointer-events-none rounded-xl font-bold cursor-pointer bg-transparent text-sm"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   )
 }
