@@ -18,7 +18,7 @@ export function DashboardPage() {
       {/* Header Identity */}
       <div className="mb-xl">
         <p className="font-label-md text-primary font-bold tracking-widest uppercase mb-2">Realtime Overview</p>
-        <h1 className="font-display-lg text-[40px] leading-tight text-on-surface font-extrabold">Dashboard</h1>
+        <h1 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight text-on-surface font-extrabold">Dashboard</h1>
       </div>
 
       {firstError ? <ErrorState message={firstError} /> : null}
@@ -26,52 +26,52 @@ export function DashboardPage() {
       {/* Stats Bento Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg mb-xl">
         {/* Card 1: Pending School Requests */}
-        <div className="glass-card rounded-3xl p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
+        <div className="glass-card rounded-3xl p-md sm:p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
             <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>how_to_reg</span>
           </div>
           <div>
             <p className="text-on-surface-variant font-label-md mb-1">Pending Requests</p>
-            <h3 className="text-3xl font-extrabold text-on-surface">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
               {stats.pendingSchools.loading ? '...' : stats.pendingSchools.count}
             </h3>
           </div>
         </div>
 
         {/* Card 2: Approved Schools */}
-        <div className="glass-card rounded-3xl p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
+        <div className="glass-card rounded-3xl p-md sm:p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
           <div className="w-16 h-16 rounded-2xl bg-secondary-container flex items-center justify-center text-on-secondary-container shadow-lg">
             <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>domain</span>
           </div>
           <div>
             <p className="text-on-surface-variant font-label-md mb-1">Approved Schools</p>
-            <h3 className="text-3xl font-extrabold text-on-surface">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
               {stats.approvedSchools.loading ? '...' : stats.approvedSchools.count}
             </h3>
           </div>
         </div>
 
         {/* Card 3: Total Students */}
-        <div className="glass-card rounded-3xl p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
+        <div className="glass-card rounded-3xl p-md sm:p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
           <div className="w-16 h-16 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary shadow-lg border border-primary/20">
             <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
           </div>
           <div>
             <p className="text-on-surface-variant font-label-md mb-1">Total Students</p>
-            <h3 className="text-3xl font-extrabold text-on-surface">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
               {stats.students.loading ? '...' : stats.students.count}
             </h3>
           </div>
         </div>
 
         {/* Card 4: Total Teachers */}
-        <div className="glass-card rounded-3xl p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
+        <div className="glass-card rounded-3xl p-md sm:p-lg flex items-center gap-lg transition-transform hover:scale-[1.02] cursor-default">
           <div className="w-16 h-16 rounded-2xl bg-inverse-surface flex items-center justify-center text-primary-fixed-dim shadow-lg">
             <span className="material-symbols-outlined text-3xl" style={{ fontVariationSettings: "'FILL' 1" }}>person</span>
           </div>
           <div>
             <p className="text-on-surface-variant font-label-md mb-1">Total Teachers</p>
-            <h3 className="text-3xl font-extrabold text-on-surface">
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-on-surface">
               {stats.teachers.loading ? '...' : stats.teachers.count}
             </h3>
           </div>
@@ -81,7 +81,7 @@ export function DashboardPage() {
       {/* Bottom Layout: Visual Engagement */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
         {/* Main Insight Area */}
-        <div className="lg:col-span-2 glass-card rounded-3xl p-lg min-h-[384px] relative overflow-hidden flex flex-col justify-end">
+        <div className="lg:col-span-2 glass-card rounded-3xl p-md sm:p-lg min-h-[384px] relative overflow-hidden flex flex-col justify-end">
           {/* Background Illustration Placeholder */}
           <div className="absolute inset-0 z-0 opacity-10 bg-[radial-gradient(circle_at_50%_50%,#4f46e5_0%,transparent_50%)]"></div>
           <div className="relative z-10">
@@ -93,8 +93,8 @@ export function DashboardPage() {
                 <p className="text-body-lg text-on-surface-variant max-w-md mb-6">
                   New institutions have registered and are waiting for credential verification. Please review and process the approval queue.
                 </p>
-                <div className="flex gap-4">
-                  <Link to="/admin/approval-requests" className="bg-primary text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all border-none no-underline shadow-md">
+                <div className="flex flex-col sm:flex-row gap-md">
+                  <Link to="/admin/approval-requests" className="bg-primary text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all border-none no-underline shadow-md justify-center">
                     <span className="material-symbols-outlined">how_to_reg</span> Review Requests
                   </Link>
                 </div>
@@ -105,8 +105,8 @@ export function DashboardPage() {
                 <p className="text-body-lg text-on-surface-variant max-w-md mb-6">
                   The registration queue is currently empty. All schools have been processed according to the latest compliance guidelines.
                 </p>
-                <div className="flex gap-4">
-                  <button className="bg-primary text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all border-none cursor-pointer shadow-md">
+                <div className="flex flex-col sm:flex-row gap-md">
+                  <button className="bg-primary text-white px-6 py-3 rounded-xl font-bold flex items-center gap-2 hover:opacity-90 transition-all border-none cursor-pointer shadow-md justify-center">
                     <span className="material-symbols-outlined">refresh</span> Check Updates
                   </button>
                   <Link to="/admin/approved-schools" className="border-2 border-primary/20 text-primary px-6 py-3 rounded-xl font-bold hover:bg-primary/5 transition-all no-underline flex items-center justify-center">
@@ -119,7 +119,7 @@ export function DashboardPage() {
         </div>
 
         {/* Right Sidebar Details */}
-        <div className="glass-card rounded-3xl p-lg flex flex-col gap-6">
+        <div className="glass-card rounded-3xl p-md sm:p-lg flex flex-col gap-6">
           <div className="flex justify-between items-center border-b border-outline-variant/20 pb-4">
             <h3 className="font-headline-md text-headline-md font-bold">Admin Profile</h3>
             <span className="material-symbols-outlined text-primary cursor-pointer">edit</span>

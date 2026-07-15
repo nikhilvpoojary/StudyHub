@@ -43,7 +43,7 @@ export function ApprovedSchoolsPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
         <div>
           <p className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Live Directory</p>
-          <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Approved Schools</h2>
+          <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">Approved Schools</h2>
           <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
             Directory of all educational institutions currently approved on the LMS platform.
           </p>
@@ -78,7 +78,7 @@ export function ApprovedSchoolsPage() {
       {!loading && !error && filteredSchools.length > 0 ? (
         <div className="space-y-md">
           {filteredSchools.map((school) => (
-            <div key={school.id} className="glass-card rounded-2xl p-lg flex flex-col md:flex-row items-center justify-between group hover:border-primary/40 transition-all duration-300">
+            <div key={school.id} className="glass-card rounded-2xl p-md sm:p-lg flex flex-col md:flex-row items-start md:items-center justify-between group hover:border-primary/40 transition-all duration-300 gap-md">
               {/* Left block (icon + school info) */}
               <div className="flex items-center gap-lg w-full md:w-1/3">
                 <div className="w-14 h-14 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-110 transition-transform overflow-hidden">
@@ -90,7 +90,7 @@ export function ApprovedSchoolsPage() {
                 </div>
                 <div>
                   <h4 className="font-headline-md text-[20px] text-on-surface font-bold">{school.schoolName}</h4>
-                  <p className="font-body-md text-body-md text-on-surface-variant">{school.email || 'No email'}</p>
+                  <p className="font-body-md text-body-md text-on-surface-variant truncate">{school.email || 'No email'}</p>
                 </div>
               </div>
 
@@ -98,7 +98,7 @@ export function ApprovedSchoolsPage() {
               <div className="flex items-center gap-gutter w-full md:w-1/3 justify-start md:justify-center mt-md md:mt-0">
                 <div className="text-left">
                   <p className="font-label-md text-[12px] text-on-surface-variant mb-1">Administrator</p>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body-md text-body-md font-medium">{school.principalName || 'No principal'}</span>
                     <button
                       className="px-3 py-1 bg-surface-container-low text-on-surface hover:bg-surface-container-high active:scale-95 rounded-lg flex items-center gap-1.5 border border-outline-variant/30 transition-transform cursor-pointer"
@@ -114,9 +114,9 @@ export function ApprovedSchoolsPage() {
               </div>
 
               {/* Right block (status / date) */}
-              <div className="flex items-center justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
-                <div className="text-right">
-                  <span className="px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full font-bold text-label-md border border-emerald-200">Approved</span>
+              <div className="flex items-center justify-start md:justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
+                <div className="text-left md:text-right">
+                  <span className="inline-block px-4 py-1.5 bg-emerald-100 text-emerald-700 rounded-full font-bold text-label-md border border-emerald-200">Approved</span>
                   <p className="text-[12px] text-on-surface-variant mt-1.5">{formatUpdatedAt(school)}</p>
                 </div>
               </div>
@@ -127,19 +127,19 @@ export function ApprovedSchoolsPage() {
 
       {/* Bento Stats Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-lg mt-xl">
-        <div className="glass-card rounded-2xl p-lg relative overflow-hidden group">
+        <div className="glass-card rounded-2xl p-md sm:p-lg relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform"></div>
           <span className="material-symbols-outlined text-primary mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>done_all</span>
           <h5 className="text-[36px] font-bold text-on-surface leading-none">{schools.length}</h5>
           <p className="font-label-md text-label-md text-on-surface-variant">Total Schools Approved</p>
         </div>
-        <div className="glass-card rounded-2xl p-lg relative overflow-hidden group">
+        <div className="glass-card rounded-2xl p-md sm:p-lg relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/5 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform"></div>
           <span className="material-symbols-outlined text-secondary mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>pending_actions</span>
           <h5 className="text-[36px] font-bold text-on-surface leading-none">0</h5>
           <p className="font-label-md text-label-md text-on-surface-variant">Pending Applications</p>
         </div>
-        <div className="glass-card rounded-2xl p-lg relative overflow-hidden group">
+        <div className="glass-card rounded-2xl p-md sm:p-lg relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-tertiary/5 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition-transform"></div>
           <span className="material-symbols-outlined text-tertiary mb-2" style={{ fontVariationSettings: "'FILL' 1" }}>trending_up</span>
           <h5 className="text-[36px] font-bold text-on-surface leading-none">+12%</h5>

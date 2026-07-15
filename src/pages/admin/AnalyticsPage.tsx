@@ -15,7 +15,7 @@ export function AnalyticsPage() {
       {/* Page Header */}
       <section className="mb-xl">
         <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Realtime Analytics</span>
-        <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Website Analytics</h2>
+        <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">Website Analytics</h2>
         <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
           Real-time analytics and platform performance metrics.
         </p>
@@ -26,7 +26,7 @@ export function AnalyticsPage() {
       {/* Stats Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-md mb-xl">
         {/* Total Schools */}
-        <div className="glass-card p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
+        <div className="glass-card p-md sm:p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
           <div className="flex flex-col gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>corporate_fare</span>
@@ -39,7 +39,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* Pending Schools */}
-        <div className="glass-card p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
+        <div className="glass-card p-md sm:p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
           <div className="flex flex-col gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>schedule</span>
@@ -52,7 +52,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* Approved Schools */}
-        <div className="glass-card p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
+        <div className="glass-card p-md sm:p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
           <div className="flex flex-col gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>verified</span>
@@ -65,7 +65,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* Students */}
-        <div className="glass-card p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
+        <div className="glass-card p-md sm:p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
           <div className="flex flex-col gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
@@ -78,7 +78,7 @@ export function AnalyticsPage() {
         </div>
 
         {/* Teachers */}
-        <div className="glass-card p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
+        <div className="glass-card p-md sm:p-lg rounded-3xl shadow-[0_10px_30px_-5px_rgba(79,70,229,0.08)] transition-transform hover:scale-[1.03] duration-300">
           <div className="flex flex-col gap-4">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>groups</span>
@@ -92,7 +92,7 @@ export function AnalyticsPage() {
       </div>
 
       {/* Chart Area Bento Grid Layout */}
-      <div className="glass-card rounded-[32px] min-h-[400px] flex flex-col items-center justify-center border-dashed border-2 border-outline-variant p-xl shadow-xl mb-xl">
+      <div className="glass-card rounded-[32px] min-h-[300px] md:min-h-[400px] flex flex-col items-center justify-center border-dashed border-2 border-outline-variant p-md sm:p-lg md:p-xl shadow-xl mb-xl">
         <div className="relative w-24 h-24 mb-6">
           <div className="absolute inset-0 bg-gradient-to-br from-primary to-secondary opacity-10 rounded-full animate-pulse"></div>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -113,36 +113,40 @@ export function AnalyticsPage() {
 
       {/* Secondary Section: Quick Insights (Bento Style) */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="lg:col-span-2 glass-card p-lg rounded-[32px] shadow-sm">
+        <div className="lg:col-span-2 glass-card p-md sm:p-lg rounded-[32px] shadow-sm">
           <div className="flex justify-between items-center mb-lg">
             <h4 className="font-headline-md text-headline-md font-bold">Recent Activity</h4>
             <button className="text-primary font-bold font-label-md bg-transparent border-none cursor-pointer">View All</button>
           </div>
           <div className="space-y-4">
-            <div className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-low transition-colors group">
-              <div className="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined">add_business</span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-md p-md rounded-2xl hover:bg-surface-container-low transition-colors group">
+              <div className="flex items-center gap-md w-full sm:w-auto">
+                <div className="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary flex-shrink-0">
+                  <span className="material-symbols-outlined">add_business</span>
+                </div>
+                <div className="flex-1">
+                  <p className="font-body-md text-body-md font-semibold">New School Registered</p>
+                  <p className="font-label-md text-label-md text-on-surface-variant">Academic registrations processing successfully</p>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="font-body-md text-body-md font-semibold">New School Registered</p>
-                <p className="font-label-md text-label-md text-on-surface-variant">Academic registrations processing successfully</p>
-              </div>
-              <span className="font-label-md text-label-md text-on-surface-variant">Just now</span>
+              <span className="font-label-md text-label-md text-on-surface-variant sm:ml-auto sm:self-center self-start text-xs text-outline">Just now</span>
             </div>
-            <div className="flex items-center gap-4 p-4 rounded-2xl hover:bg-surface-container-low transition-colors group">
-              <div className="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary">
-                <span className="material-symbols-outlined">person_add</span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-md p-md rounded-2xl hover:bg-surface-container-low transition-colors group">
+              <div className="flex items-center gap-md w-full sm:w-auto">
+                <div className="w-10 h-10 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary flex-shrink-0">
+                  <span className="material-symbols-outlined">person_add</span>
+                </div>
+                <div className="flex-1">
+                  <p className="font-body-md text-body-md font-semibold">Teacher Verification</p>
+                  <p className="font-label-md text-label-md text-on-surface-variant">New instructors validated via school administrator portal</p>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="font-body-md text-body-md font-semibold">Teacher Verification</p>
-                <p className="font-label-md text-label-md text-on-surface-variant">New instructors validated via school administrator portal</p>
-              </div>
-              <span className="font-label-md text-label-md text-on-surface-variant">15 mins ago</span>
+              <span className="font-label-md text-label-md text-on-surface-variant sm:ml-auto sm:self-center self-start text-xs text-outline">15 mins ago</span>
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-primary to-secondary p-lg rounded-[32px] text-white flex flex-col justify-between overflow-hidden relative shadow-2xl min-h-[220px]">
+        <div className="bg-gradient-to-br from-primary to-secondary p-md sm:p-lg rounded-[32px] text-white flex flex-col justify-between overflow-hidden relative shadow-2xl min-h-[220px]">
           <div className="relative z-10">
             <h4 className="font-headline-md text-headline-md font-bold mb-2">System Health</h4>
             <p className="font-label-md text-label-md opacity-80 mb-6">All systems operational</p>

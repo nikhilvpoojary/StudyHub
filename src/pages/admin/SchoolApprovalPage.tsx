@@ -27,7 +27,7 @@ export function SchoolApprovalPage() {
       {/* Page Header */}
       <section className="mb-xl">
         <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Realtime Queue</span>
-        <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">School Approval Requests</h2>
+        <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">School Approval Requests</h2>
         <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
           Review and manage pending school registrations. Verification of academic credentials and administrative contacts is required before granting access to the main LMS.
         </p>
@@ -69,7 +69,7 @@ export function SchoolApprovalPage() {
       {!loading && !error && schools.length > 0 ? (
         <section className="space-y-md">
           {schools.map((school) => (
-            <div key={school.id} className="glass-card rounded-2xl p-lg flex flex-col md:flex-row items-center justify-between group hover:border-primary/40 transition-all duration-300">
+            <div key={school.id} className="glass-card rounded-2xl p-md sm:p-lg flex flex-col md:flex-row items-start md:items-center justify-between group hover:border-primary/40 transition-all duration-300 gap-md">
               {/* School Name & Email */}
               <div className="flex items-center gap-lg w-full md:w-1/3">
                 <div className="w-14 h-14 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-110 transition-transform overflow-hidden">
@@ -81,7 +81,7 @@ export function SchoolApprovalPage() {
                 </div>
                 <div>
                   <h4 className="font-headline-md text-[20px] text-on-surface font-bold">{school.schoolName}</h4>
-                  <p className="font-body-md text-body-md text-on-surface-variant">{school.email || 'No email'}</p>
+                  <p className="font-body-md text-body-md text-on-surface-variant truncate">{school.email || 'No email'}</p>
                 </div>
               </div>
 
@@ -97,8 +97,8 @@ export function SchoolApprovalPage() {
               </div>
 
               {/* Actions (Approve/Reject) */}
-              <div className="flex items-center justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
-                <div className="flex gap-md w-full justify-end">
+              <div className="flex items-center justify-start md:justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
+                <div className="flex gap-md w-full justify-start md:justify-end">
                   <button
                     type="button"
                     onClick={() => handleApprove(school)}
@@ -124,21 +124,21 @@ export function SchoolApprovalPage() {
 
       {/* Secondary Info Grid */}
       <section className="mt-xl grid grid-cols-1 md:grid-cols-3 gap-lg">
-        <div className="glass-card p-lg rounded-3xl flex flex-col gap-sm">
+        <div className="glass-card p-md sm:p-lg rounded-3xl flex flex-col gap-sm">
           <div className="w-12 h-12 rounded-2xl bg-primary-container/10 flex items-center justify-center text-primary mb-2">
             <span className="material-symbols-outlined">timer</span>
           </div>
           <h4 className="font-headline-md text-headline-md text-on-surface leading-tight font-bold">Average TAT</h4>
           <p className="font-body-md text-body-md text-on-surface-variant">Avg. approval time: 4.2 hours this week.</p>
         </div>
-        <div className="glass-card p-lg rounded-3xl flex flex-col gap-sm">
+        <div className="glass-card p-md sm:p-lg rounded-3xl flex flex-col gap-sm">
           <div className="w-12 h-12 rounded-2xl bg-secondary-container/10 flex items-center justify-center text-secondary mb-2">
             <span className="material-symbols-outlined">verified</span>
           </div>
           <h4 className="font-headline-md text-headline-md text-on-surface leading-tight font-bold">12 New Schools</h4>
           <p className="font-body-md text-body-md text-on-surface-variant">Processed and onboarded in the last 7 days.</p>
         </div>
-        <div className="glass-card p-lg rounded-3xl flex flex-col gap-sm">
+        <div className="glass-card p-md sm:p-lg rounded-3xl flex flex-col gap-sm">
           <div className="w-12 h-12 rounded-2xl bg-surface-container-high flex items-center justify-center text-tertiary mb-2">
             <span className="material-symbols-outlined">description</span>
           </div>

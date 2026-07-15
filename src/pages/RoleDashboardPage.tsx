@@ -156,6 +156,7 @@ const getStudentPerformanceRows = (attempts: QuizAttemptRecord[]) => {
 function TeacherDashboard() {
   const { user, userProfile } = useAuth()
   const [activeTab, setActiveTab] = useState<'dashboard' | 'classes' | 'approvals' | 'students' | 'analytics'>('dashboard')
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const getSidebarBtnClass = (isActive: boolean) =>
     isActive
       ? "w-full flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container rounded-xl font-bold shadow-lg transition-transform active:scale-95 border-none cursor-pointer text-left"
@@ -314,20 +315,40 @@ function TeacherDashboard() {
 
   return (
     <div className={`min-h-screen bg-background text-on-surface flex ${isDark ? 'dark' : ''}`}>
-      <aside className="w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300">
-        <div className="flex items-center gap-3 mb-xl px-sm">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
-            SH
+      {/* Mobile Drawer Overlay */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      <aside className={`w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300 ${
+        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}>
+        <div className="flex items-center justify-between mb-xl px-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
+              SH
+            </div>
+            <div>
+              <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
+              <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">Teacher Portal</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
-            <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">Teacher Portal</p>
-          </div>
+          <button
+            aria-label="Close menu"
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="p-2 rounded-full hover:bg-white/10 text-tertiary-fixed-dim hover:text-white transition-colors bg-transparent border-none cursor-pointer md:hidden flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
         </div>
         <nav className="flex-1 space-y-2">
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => { setActiveTab('dashboard'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'dashboard')}
           >
             <span className="material-symbols-outlined">dashboard</span>
@@ -335,7 +356,7 @@ function TeacherDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('classes')}
+            onClick={() => { setActiveTab('classes'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'classes')}
           >
             <span className="material-symbols-outlined">school</span>
@@ -343,7 +364,7 @@ function TeacherDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('approvals')}
+            onClick={() => { setActiveTab('approvals'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'approvals')}
           >
             <span className="material-symbols-outlined">person_add</span>
@@ -351,7 +372,7 @@ function TeacherDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('students')}
+            onClick={() => { setActiveTab('students'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'students')}
           >
             <span className="material-symbols-outlined">group</span>
@@ -359,7 +380,7 @@ function TeacherDashboard() {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => { setActiveTab('analytics'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'analytics')}
           >
             <span className="material-symbols-outlined">analytics</span>
@@ -369,7 +390,7 @@ function TeacherDashboard() {
         <div className="mt-auto border-t border-white/10 pt-lg">
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }}
             className="w-full flex items-center gap-3 px-4 py-3 bg-transparent text-error hover:bg-error/10 rounded-xl font-bold transition-all border-none text-left cursor-pointer"
           >
             <span className="material-symbols-outlined">logout</span>
@@ -378,53 +399,61 @@ function TeacherDashboard() {
         </div>
       </aside>
 
-      <div className="flex-1 ml-[280px] min-h-screen bg-background flex flex-col">
-        <header className="flex justify-between items-center h-16 px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
+      <div className="flex-1 ml-0 md:ml-[280px] min-h-screen bg-background flex flex-col transition-all duration-300">
+        <header className="flex justify-between items-center h-16 px-md sm:px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
           <div className="flex items-center gap-md">
+            <button
+              aria-label="Toggle menu"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((current) => !current)}
+              className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant md:hidden"
+            >
+              <span className="material-symbols-outlined">menu</span>
+            </button>
             <div>
-              <span className="text-[12px] text-on-surface-variant font-semibold">Welcome back,</span>
-              <h2 className="font-headline-md text-on-surface font-extrabold text-[18px] leading-tight">{userProfile?.fullName ?? 'Teacher'}</h2>
+              <span className="text-[12px] text-on-surface-variant font-semibold hidden sm:inline-block">Welcome back,</span>
+              <h2 className="font-headline-md text-on-surface font-extrabold text-[16px] sm:text-[18px] leading-tight">{userProfile?.fullName ?? 'Teacher'}</h2>
             </div>
           </div>
-          <div className="flex items-center gap-xl flex-1 justify-end">
-            <div className="relative w-64 search-box">
+          <div className="flex items-center gap-md sm:gap-xl flex-1 justify-end">
+            <div className="relative w-full max-w-[140px] sm:max-w-xs sm:w-64 search-box">
               <input
-                className="bg-surface-container-low border border-outline-variant/20 rounded-xl pl-4 pr-10 py-md w-full focus:ring-2 focus:ring-primary/50 transition-all font-body-md text-body-md text-on-surface shadow-sm h-10"
-                placeholder="Search data..."
+                className="bg-surface-container-low border border-outline-variant/20 rounded-xl pl-4 pr-8 py-md w-full focus:ring-2 focus:ring-primary/50 transition-all font-body-md text-body-md text-on-surface shadow-sm h-10 text-xs sm:text-sm"
+                placeholder="Search..."
                 type="text"
               />
-              <span className="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">search</span>
+              <span className="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px] sm:text-[18px]">search</span>
             </div>
-            <div className="topbar-actions">
-              <button className="w-10 h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center relative border-none bg-transparent cursor-pointer">
-                <span className="material-symbols-outlined">notifications</span>
-                <span className="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+            <div className="topbar-actions flex items-center gap-1 sm:gap-2">
+              <button className="w-8 h-8 sm:w-10 sm:h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center relative border-none bg-transparent cursor-pointer">
+                <span className="material-symbols-outlined text-[20px] sm:text-[24px]">notifications</span>
+                <span className="absolute top-1 sm:top-2 right-1 sm:right-2 w-2 h-2 bg-error rounded-full"></span>
               </button>
               <button
                 type="button"
                 onClick={() => setIsDark((current) => !current)}
-                className="w-10 h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
               >
-                <span className="material-symbols-outlined">{isDark ? 'sun' : 'dark_mode'}</span>
+                <span className="material-symbols-outlined text-[20px] sm:text-[24px]">{isDark ? 'sun' : 'dark_mode'}</span>
               </button>
-              <div className="avatar flex items-center justify-center animate-none" aria-label="Teacher avatar">
+              <div className="avatar w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs sm:text-sm border border-primary/20 cursor-pointer hover:scale-105 transition-transform" aria-label="Teacher avatar">
                 {(userProfile?.fullName || 'T').charAt(0).toUpperCase()}
               </div>
             </div>
           </div>
         </header>
 
-        <main className="p-xl min-h-[calc(100vh-64px)] flex flex-col">
+        <main className="p-md sm:p-lg md:p-xl min-h-[calc(100vh-64px)] flex flex-col">
           {firstError ? <ErrorState message={firstError} /> : null}
 
           {activeTab === 'dashboard' && (
             <>
-              <div className="mb-xl flex justify-between items-end">
+              <div className="mb-xl flex flex-col sm:flex-row justify-between items-start sm:items-end gap-md">
                 <div>
                   <p className="text-primary font-bold text-label-md tracking-widest uppercase mb-xs text-xs">Realtime Overview</p>
-                  <h1 className="font-display-lg text-display-lg text-on-surface font-extrabold text-3xl">Dashboard</h1>
+                  <h1 className="font-display-lg text-display-lg text-on-surface font-extrabold text-xl sm:text-2xl md:text-3xl">Dashboard</h1>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   <p className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Current School</p>
                   <p className="font-bold text-primary mt-1">{schoolName}</p>
                 </div>
@@ -602,7 +631,7 @@ function TeacherDashboard() {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-md mb-xl">
                 <div>
                   <p className="font-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">Class Administration</p>
-                  <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Manage Classes</h2>
+                  <h2 className="font-headline-lg text-on-surface font-extrabold text-xl sm:text-2xl">Manage Classes</h2>
                 </div>
                 <div className="flex items-center gap-md w-full sm:w-auto">
                   <div className="relative flex-1 sm:flex-initial">
@@ -695,19 +724,19 @@ function TeacherDashboard() {
 
           {activeTab === 'approvals' && (
             <>
-              <div className="flex justify-between items-end mb-xl">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-md mb-xl">
                 <div>
                   <nav className="flex items-center gap-xs text-on-surface-variant mb-xs">
                     <span className="font-label-md text-xs font-semibold">Teacher Dashboard</span>
                     <span className="material-symbols-outlined text-[14px]">chevron_right</span>
                     <span className="font-label-md text-xs font-semibold text-primary">Requests Queue</span>
                   </nav>
-                  <h3 className="font-headline-lg text-on-surface font-extrabold text-2xl">Approval Workflow</h3>
+                  <h3 className="font-headline-lg text-on-surface font-extrabold text-xl sm:text-2xl">Approval Workflow</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => window.location.reload()}
-                  className="flex items-center gap-sm px-xl py-md font-bold text-primary border border-primary/20 rounded-xl hover:bg-primary/5 transition-all bg-transparent cursor-pointer text-sm"
+                  className="flex items-center gap-sm px-xl py-md font-bold text-primary border border-primary/20 rounded-xl hover:bg-primary/5 transition-all bg-transparent cursor-pointer text-sm w-full sm:w-auto justify-center"
                 >
                   <span className="material-symbols-outlined">sync</span>
                   Check for Updates
@@ -718,7 +747,7 @@ function TeacherDashboard() {
 
               {!pendingStudents.loading && pendingStudents.records.length === 0 ? (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-                  <div className="lg:col-span-3 glass-card rounded-[24px] p-xl flex flex-col items-center justify-center min-h-[400px] text-center">
+                  <div className="lg:col-span-3 glass-card rounded-[24px] p-md sm:p-xl flex flex-col items-center justify-center min-h-[400px] text-center">
                     <div className="relative mb-lg">
                       <div className="w-32 h-32 bg-primary/5 rounded-full blur-2xl absolute inset-0 -z-10 animate-pulse"></div>
                       <div className="w-24 h-24 bg-surface-container rounded-3xl flex items-center justify-center shadow-sm">
@@ -732,17 +761,17 @@ function TeacherDashboard() {
                     <p className="text-on-surface-variant font-body-lg text-sm max-w-sm mb-lg">
                       You're all caught up! No pending student requests are waiting for your approval at this moment.
                     </p>
-                    <div className="flex gap-md">
+                    <div className="flex gap-md w-full justify-center">
                       <button
                         onClick={() => setActiveTab('analytics')}
-                        className="px-xl py-md bg-gradient-to-br from-primary to-secondary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] transition-all border-none cursor-pointer text-sm"
+                        className="px-xl py-md bg-gradient-to-br from-primary to-secondary text-white font-bold rounded-xl shadow-lg shadow-primary/20 hover:scale-[1.02] transition-all border-none cursor-pointer text-sm w-full sm:w-auto"
                       >
                         Explore Class Analytics
                       </button>
                     </div>
                   </div>
 
-                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                  <div className="glass-card rounded-[24px] p-md sm:p-lg flex flex-col justify-between min-h-[140px]">
                     <div className="flex items-center justify-between">
                       <span className="p-sm bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 rounded-xl">
                         <span className="material-symbols-outlined">history</span>
@@ -755,7 +784,7 @@ function TeacherDashboard() {
                     </div>
                   </div>
 
-                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                  <div className="glass-card rounded-[24px] p-md sm:p-lg flex flex-col justify-between min-h-[140px]">
                     <div className="flex items-center justify-between">
                       <span className="p-sm bg-purple-100 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 rounded-xl">
                         <span className="material-symbols-outlined">timer</span>
@@ -768,7 +797,7 @@ function TeacherDashboard() {
                     </div>
                   </div>
 
-                  <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[140px]">
+                  <div className="glass-card rounded-[24px] p-md sm:p-lg flex flex-col justify-between min-h-[140px]">
                     <div className="flex items-center justify-between">
                       <span className="p-sm bg-orange-100 dark:bg-orange-500/10 text-orange-700 dark:text-orange-400 rounded-xl">
                         <span className="material-symbols-outlined">group</span>
@@ -789,7 +818,7 @@ function TeacherDashboard() {
               {!pendingStudents.loading && pendingStudents.records.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-lg">
                   {pendingStudents.records.map((request) => (
-                    <div className="glass-card rounded-[24px] p-lg flex flex-col justify-between min-h-[220px]" key={request.id}>
+                    <div className="glass-card rounded-[24px] p-md sm:p-lg flex flex-col justify-between min-h-[220px]" key={request.id}>
                       <div>
                         <div className="flex justify-between items-start mb-md">
                           <div className="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary font-bold text-lg">
@@ -830,13 +859,13 @@ function TeacherDashboard() {
             <>
               <div className="mb-xl">
                 <span className="text-primary font-bold uppercase tracking-widest text-[12px] mb-xs block">Directory</span>
-                <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Joined Students</h2>
+                <h2 className="font-headline-lg text-on-surface font-extrabold text-xl sm:text-2xl">Joined Students</h2>
                 <p className="text-on-surface-variant font-body-md text-sm mt-1">Detailed directory of active learners currently enrolled in your curriculum.</p>
               </div>
 
               {/* Bento stats row */}
               <div className="grid grid-cols-12 gap-lg mb-xl">
-                <div className="col-span-12 lg:col-span-8 glass-card rounded-[24px] p-lg flex flex-col sm:flex-row justify-between items-center gap-lg">
+                <div className="col-span-12 lg:col-span-8 glass-card rounded-[24px] p-md sm:p-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-lg">
                   <div className="flex flex-wrap items-center gap-xl">
                     <div className="flex flex-col">
                       <span className="text-on-surface-variant text-[12px] font-bold uppercase tracking-wider">Total Students</span>
@@ -855,7 +884,7 @@ function TeacherDashboard() {
                       <span className="font-display-lg text-4xl font-extrabold text-tertiary mt-1">{completionPercentage}%</span>
                     </div>
                   </div>
-                  <div className="flex items-end gap-1.5 h-16">
+                  <div className="flex items-end gap-1.5 h-16 self-start sm:self-auto">
                     <div className="w-2.5 bg-primary/20 h-6 rounded-full"></div>
                     <div className="w-2.5 bg-primary/40 h-10 rounded-full"></div>
                     <div className="w-2.5 bg-primary/60 h-14 rounded-full"></div>
@@ -864,7 +893,7 @@ function TeacherDashboard() {
                   </div>
                 </div>
 
-                <div className="col-span-12 lg:col-span-4 glass-card rounded-[24px] p-lg bg-primary-container text-on-primary-container relative overflow-hidden flex flex-col justify-center min-h-[120px]">
+                <div className="col-span-12 lg:col-span-4 glass-card rounded-[24px] p-md sm:p-lg bg-primary-container text-on-primary-container relative overflow-hidden flex flex-col justify-center min-h-[120px]">
                   <div className="relative z-10">
                     <h4 className="font-headline-md text-on-primary-container font-extrabold text-lg">Growth Report</h4>
                     <p className="font-body-md text-sm opacity-80 mt-1">Your student base grew by 12% this month.</p>
@@ -951,7 +980,7 @@ function TeacherDashboard() {
               <div className="flex justify-between items-center mb-xl">
                 <div>
                   <p className="font-label-md text-primary tracking-widest uppercase mb-xs text-xs font-bold">Learning Analytics</p>
-                  <h2 className="font-headline-lg text-on-surface font-extrabold text-2xl">Student Performance</h2>
+                  <h2 className="font-headline-lg text-on-surface font-extrabold text-xl sm:text-2xl">Student Performance</h2>
                 </div>
                 <span className="px-3 py-1 bg-primary/10 text-primary rounded-full text-xs font-extrabold">{teacherAttempts.records.length} Attempts</span>
               </div>
@@ -1031,7 +1060,7 @@ function TeacherDashboard() {
                         </div>
                         <h3 className="text-on-surface font-extrabold text-lg">Weak Students</h3>
                       </div>
-                      <div className="grid grid-cols-2 gap-md">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
                         {(weakStudents.length ? weakStudents : studentPerformanceRows.slice(-2)).map((student) => (
                           <div className="p-md rounded-2xl bg-surface-container-low/40 border border-outline-variant/10 flex flex-col items-center text-center" key={student.studentId}>
                             <div className="w-12 h-12 rounded-full bg-error/10 flex items-center justify-center text-error font-extrabold text-sm mb-2 border border-error/20">
@@ -1053,7 +1082,7 @@ function TeacherDashboard() {
                         </div>
                         <h3 className="text-on-surface font-extrabold text-lg">Strong Students</h3>
                       </div>
-                      <div className="grid grid-cols-2 gap-md">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
                         {(strongStudents.length ? strongStudents : studentPerformanceRows.slice(0, 2)).map((student) => (
                           <div className="p-md rounded-2xl bg-surface-container-low/40 border border-outline-variant/10 flex flex-col items-center text-center" key={student.studentId}>
                             <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-extrabold text-sm mb-2 border border-primary/20">
@@ -1078,6 +1107,7 @@ function TeacherDashboard() {
 
 function StudentDashboard() {
   const { user, userProfile } = useAuth()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const studentProfile = useStudentProfile(user?.uid)
   const memberships = useStudentClassMemberships(user?.uid, userProfile?.schoolId)
   const attempts = useStudentQuizAttempts(user?.uid, userProfile?.schoolId)
@@ -1331,12 +1361,12 @@ function StudentDashboard() {
     return (
       <div className="flex h-screen overflow-hidden bg-background text-on-surface">
         {/* Sidebar Navigation */}
-        <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest flex flex-col py-xl px-md shadow-md z-50">
+        <aside className="hidden md:flex fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest flex-col py-xl px-md shadow-md z-50">
           <div className="mb-xl flex items-center gap-sm px-4">
             <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
               <span className="material-symbols-outlined text-white">auto_stories</span>
             </div>
-            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
+            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[20px] sm:text-[24px] md:text-[28px] font-bold">StudyHub</h1>
           </div>
           <div className="flex-1 px-4 text-primary-fixed-dim opacity-80 text-sm space-y-4">
             <p className="font-bold text-[16px] border-b border-outline-variant/10 pb-2">Focused Test Mode</p>
@@ -1348,9 +1378,9 @@ function StudentDashboard() {
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
+        <main className="flex-1 ml-0 md:ml-[280px] flex flex-col relative overflow-y-auto">
           {/* Top Navigation Bar */}
-          <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+          <header className="fixed top-0 right-0 w-full md:w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-4 md:px-gutter shadow-sm">
             <div className="flex items-center gap-md">
               <div className="flex flex-col">
                 <span className="font-label-md text-primary font-bold text-sm">{quizSession.course.name}</span>
@@ -1373,7 +1403,7 @@ function StudentDashboard() {
                 <span className="inline-block px-md py-xs bg-primary-fixed-dim text-on-primary-fixed font-bold rounded-full text-xs mb-sm uppercase tracking-wider">
                   Question {currentQuestionIndex + 1} of {totalQuestions}
                 </span>
-                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[24px] mt-2">
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[18px] sm:text-[20px] md:text-[24px] mt-2">
                   {currentQuestion.prompt}
                 </h2>
               </div>
@@ -1484,13 +1514,33 @@ function StudentDashboard() {
 
       return (
         <div className="flex min-h-screen bg-background text-on-surface">
+          {/* Mobile Drawer Overlay */}
+          {isMobileMenuOpen && (
+            <div
+              className="fixed inset-0 bg-black/60 z-40 md:hidden"
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
+          )}
+
           {/* Sidebar */}
-          <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
-            <div className="mb-xl flex items-center gap-sm px-4">
-              <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
-                <span className="material-symbols-outlined text-white">auto_stories</span>
+          <aside className={`fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50 transition-all duration-300 ${
+            isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+          }`}>
+            <div className="mb-xl flex items-center justify-between px-4">
+              <div className="flex items-center gap-sm">
+                <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+                  <span className="material-symbols-outlined text-white">auto_stories</span>
+                </div>
+                <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[20px] sm:text-[24px] md:text-[28px] font-bold">StudyHub</h1>
               </div>
-              <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
+              <button
+                aria-label="Close menu"
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors bg-transparent border-none cursor-pointer md:hidden flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined">close</span>
+              </button>
             </div>
             <nav className="flex-1 space-y-sm px-4">
               <p className="font-bold text-white/80 pb-2">Reviewing Answers</p>
@@ -1498,8 +1548,9 @@ function StudentDashboard() {
                 onClick={() => {
                   setReviewMode(false)
                   setCurrentQuestionIndex(0)
+                  setIsMobileMenuOpen(false)
                 }}
-                className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none"
+                className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none text-left cursor-pointer"
               >
                 <span className="material-symbols-outlined">arrow_back</span>
                 Back to Results
@@ -1508,9 +1559,17 @@ function StudentDashboard() {
           </aside>
 
           {/* Main Content Area */}
-          <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
-            <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+          <main className="flex-1 ml-0 md:ml-[280px] flex flex-col relative overflow-y-auto transition-all duration-300">
+            <header className="fixed top-0 right-0 w-full md:w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-md sm:px-gutter shadow-sm">
               <div className="flex items-center gap-md">
+                <button
+                  aria-label="Toggle menu"
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen((current) => !current)}
+                  className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant md:hidden"
+                >
+                  <span className="material-symbols-outlined">menu</span>
+                </button>
                 <span className="font-label-md text-primary font-bold">Review Mode</span>
               </div>
             </header>
@@ -1520,7 +1579,7 @@ function StudentDashboard() {
                 <span className="inline-block px-md py-xs bg-primary-fixed-dim text-on-primary-fixed font-bold rounded-full text-xs mb-sm uppercase tracking-wider">
                   Question {currentQuestionIndex + 1} of {totalQuestions}
                 </span>
-                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[24px] mt-2">
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[18px] sm:text-[20px] md:text-[24px] mt-2">
                   {activeReviewQuestion.prompt}
                 </h2>
               </div>
@@ -1629,13 +1688,33 @@ function StudentDashboard() {
 
     return (
       <div className="flex min-h-screen bg-background text-on-surface">
+        {/* Mobile Drawer Overlay */}
+        {isMobileMenuOpen && (
+          <div
+            className="fixed inset-0 bg-black/60 z-40 md:hidden"
+            onClick={() => setIsMobileMenuOpen(false)}
+          />
+        )}
+
         {/* Sidebar */}
-        <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
-          <div className="mb-xl flex items-center gap-sm px-4">
-            <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
-              <span className="material-symbols-outlined text-white">auto_stories</span>
+        <aside className={`fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50 transition-all duration-300 ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        }`}>
+          <div className="mb-xl flex items-center justify-between px-4">
+            <div className="flex items-center gap-sm">
+              <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+                <span className="material-symbols-outlined text-white">auto_stories</span>
+              </div>
+              <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[20px] sm:text-[24px] md:text-[28px] font-bold">StudyHub</h1>
             </div>
-            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
+            <button
+              aria-label="Close menu"
+              type="button"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors bg-transparent border-none cursor-pointer md:hidden flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined">close</span>
+            </button>
           </div>
           <nav className="flex-1 space-y-sm px-4">
             <button
@@ -1643,8 +1722,9 @@ function StudentDashboard() {
                 setQuizResult(null)
                 setReviewQuestions(null)
                 setReviewMode(false)
+                setIsMobileMenuOpen(false)
               }}
-              className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none"
+              className="w-full flex items-center gap-md py-sm px-4 rounded-xl text-surface-variant hover:text-white hover:bg-primary-container/20 font-bold transition-all bg-transparent border-none text-left cursor-pointer"
             >
               <span className="material-symbols-outlined">arrow_back</span>
               Back to Course
@@ -1653,9 +1733,17 @@ function StudentDashboard() {
         </aside>
 
         {/* Main Content Area */}
-        <main className="flex-1 ml-[280px] flex flex-col relative overflow-y-auto">
-          <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
+        <main className="flex-1 ml-0 md:ml-[280px] flex flex-col relative overflow-y-auto transition-all duration-300">
+          <header className="fixed top-0 right-0 w-full md:w-[calc(100%-280px)] h-16 bg-surface/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-md sm:px-gutter shadow-sm">
             <div className="flex items-center gap-md">
+              <button
+                aria-label="Toggle menu"
+                type="button"
+                onClick={() => setIsMobileMenuOpen((current) => !current)}
+                className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant md:hidden"
+              >
+                <span className="material-symbols-outlined">menu</span>
+              </button>
               <span className="font-label-md text-primary font-bold">Quiz Results</span>
             </div>
           </header>
@@ -1665,7 +1753,7 @@ function StudentDashboard() {
               <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary mb-md">
                 <span className="material-symbols-outlined text-[48px]" style={{ fontVariationSettings: "'FILL' 1" }}>trophy</span>
               </div>
-              <h3 className="font-headline-lg text-headline-lg text-on-surface mb-xs font-bold text-[28px]">Performance Summary</h3>
+              <h3 className="font-headline-lg text-headline-lg text-on-surface mb-xs font-bold text-[20px] sm:text-[24px] md:text-[28px]">Performance Summary</h3>
               <div className="text-display-lg font-bold text-[56px] brand-gradient-text my-md">{quizResult.percentage}%</div>
               <p className="text-on-surface-variant max-w-md">
                 You scored {quizResult.score} out of {quizResult.score + quizResult.wrong} questions correctly.
@@ -1735,18 +1823,38 @@ function StudentDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface flex">
+      {/* Mobile Drawer Overlay */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Sidebar Navigation */}
-      <aside className="fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50">
-        <div className="mb-xl flex items-center gap-sm px-4">
-          <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
-            <span className="material-symbols-outlined text-white">auto_stories</span>
+      <aside className={`fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50 transition-all duration-300 ${
+        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}>
+        <div className="mb-xl flex items-center justify-between px-4">
+          <div className="flex items-center gap-sm">
+            <div className="w-10 h-10 brand-gradient-bg rounded-lg flex items-center justify-center">
+              <span className="material-symbols-outlined text-white">auto_stories</span>
+            </div>
+            <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[20px] sm:text-[24px] md:text-[28px] font-bold">StudyHub</h1>
           </div>
-          <h1 className="font-display-lg text-display-lg text-primary-fixed-dim tracking-tight text-[28px] font-bold">StudyHub</h1>
+          <button
+            aria-label="Close menu"
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors bg-transparent border-none cursor-pointer md:hidden flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
         </div>
         <nav className="flex-1 space-y-sm px-2">
           <button
-            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none text-left cursor-pointer ${
               activeTab === 'dashboard'
                 ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
                 : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
@@ -1755,13 +1863,14 @@ function StudentDashboard() {
               setActiveTab('dashboard')
               setQuizResult(null)
               setReviewQuestions(null)
+              setIsMobileMenuOpen(false)
             }}
           >
             <span className="material-symbols-outlined">dashboard</span>
             <span className="font-body-md text-body-md">Dashboard</span>
           </button>
           <button
-            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none text-left cursor-pointer ${
               activeTab === 'courses'
                 ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
                 : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
@@ -1770,13 +1879,14 @@ function StudentDashboard() {
               setActiveTab('courses')
               setQuizResult(null)
               setReviewQuestions(null)
+              setIsMobileMenuOpen(false)
             }}
           >
             <span className="material-symbols-outlined">auto_stories</span>
             <span className="font-body-md text-body-md">My Courses</span>
           </button>
           <button
-            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none text-left cursor-pointer ${
               activeTab === 'analytics'
                 ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
                 : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
@@ -1785,13 +1895,14 @@ function StudentDashboard() {
               setActiveTab('analytics')
               setQuizResult(null)
               setReviewQuestions(null)
+              setIsMobileMenuOpen(false)
             }}
           >
             <span className="material-symbols-outlined">analytics</span>
             <span className="font-body-md text-body-md">Analytics</span>
           </button>
           <button
-            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none ${
+            className={`flex w-full items-center gap-md py-sm px-4 rounded-xl font-bold transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none text-left cursor-pointer ${
               activeTab === 'profile'
                 ? 'text-primary-fixed-dim border-l-4 border-primary-fixed-dim pl-4'
                 : 'text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-primary-container/20 hover:text-white'
@@ -1800,6 +1911,7 @@ function StudentDashboard() {
               setActiveTab('profile')
               setQuizResult(null)
               setReviewQuestions(null)
+              setIsMobileMenuOpen(false)
             }}
           >
             <span className="material-symbols-outlined">person</span>
@@ -1808,8 +1920,8 @@ function StudentDashboard() {
         </nav>
         <div className="mt-auto border-t border-outline-variant/10 pt-md px-2">
           <button
-            className="flex w-full items-center gap-md py-sm px-4 rounded-xl text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-error/10 hover:text-error transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none"
-            onClick={handleLogout}
+            className="flex w-full items-center gap-md py-sm px-4 rounded-xl text-surface-variant opacity-70 pl-4 hover:opacity-100 hover:bg-error/10 hover:text-error transition-all duration-200 ease-in-out hover:scale-[1.02] bg-transparent border-none text-left cursor-pointer"
+            onClick={() => { handleLogout(); setIsMobileMenuOpen(false); }}
           >
             <span className="material-symbols-outlined">logout</span>
             <span className="font-body-md text-body-md">Logout</span>
@@ -1818,16 +1930,26 @@ function StudentDashboard() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="ml-[280px] min-h-screen relative flex flex-col">
+      <main className="flex-1 ml-0 md:ml-[280px] min-h-screen relative flex flex-col transition-all duration-300">
         {/* Top bar */}
-        <header className="fixed top-0 right-0 w-[calc(100%-280px)] h-16 bg-surface/70 dark:bg-surface-dim/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-gutter shadow-sm">
-          <div className="flex items-center bg-surface-container-low px-md py-xs rounded-full w-96 border border-outline-variant/30">
-            <span className="material-symbols-outlined text-on-surface-variant text-md mr-sm">search</span>
-            <input
-              className="bg-transparent border-none focus:ring-0 text-body-md w-full placeholder:text-outline focus:outline-none"
-              placeholder="Search for lessons, assignments..."
-              type="text"
-            />
+        <header className="fixed top-0 right-0 w-full md:w-[calc(100%-280px)] h-16 bg-surface/70 dark:bg-surface-dim/70 backdrop-blur-md z-40 border-b border-outline-variant/20 flex justify-between items-center px-md sm:px-gutter shadow-sm">
+          <div className="flex items-center gap-md flex-1">
+            <button
+              aria-label="Toggle menu"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((current) => !current)}
+              className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant md:hidden"
+            >
+              <span className="material-symbols-outlined">menu</span>
+            </button>
+            <div className="flex items-center bg-surface-container-low px-sm sm:px-md py-xs rounded-full w-full max-w-[140px] sm:max-w-xs md:max-w-md border border-outline-variant/30 search-box">
+              <span className="material-symbols-outlined text-on-surface-variant text-md mr-sm">search</span>
+              <input
+                className="bg-transparent border-none focus:ring-0 text-xs sm:text-body-md w-full placeholder:text-outline focus:outline-none"
+                placeholder="Search..."
+                type="text"
+              />
+            </div>
           </div>
           <div className="flex items-center gap-lg">
             <button className="relative p-sm text-on-surface-variant hover:text-primary transition-colors duration-200 active:scale-95 bg-transparent border-none">
@@ -1860,7 +1982,7 @@ function StudentDashboard() {
                 <div className="relative overflow-hidden rounded-2xl p-xl brand-gradient-bg text-white shadow-xl flex flex-col justify-center gap-md">
                   <div className="absolute -right-20 -top-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
                   <div className="relative z-10 space-y-sm">
-                    <h2 className="font-headline-lg text-headline-lg text-white font-bold text-[32px]">Welcome back, {studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student'}! 👋</h2>
+                    <h2 className="font-headline-lg text-headline-lg text-white font-bold text-[20px] sm:text-[24px] md:text-[32px]">Welcome back, {studentProfile.record?.fullName ?? userProfile?.fullName ?? 'Student'}! 👋</h2>
                     <p className="text-on-primary-container font-body-lg text-body-lg max-w-md">
                       You've completed {completionPercentage}% of your curriculum. You're doing better than 84% of your peers this month.
                     </p>
@@ -1882,7 +2004,7 @@ function StudentDashboard() {
                   <div>
                     <p className="font-label-md text-label-md text-on-surface-variant">Course Progress</p>
                     <div className="flex items-baseline gap-xs">
-                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{completionPercentage}%</h3>
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px]">{completionPercentage}%</h3>
                     </div>
                     <div className="w-full h-1.5 bg-outline-variant/30 rounded-full mt-sm overflow-hidden">
                       <div className="h-full brand-gradient-bg" style={{ width: `${completionPercentage}%` }}></div>
@@ -1900,7 +2022,7 @@ function StudentDashboard() {
                   <div>
                     <p className="font-label-md text-label-md text-on-surface-variant">Tests Completed</p>
                     <div className="flex items-baseline gap-xs">
-                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{new Set(attempts.records.map((a) => `${a.courseId}_${a.testId}`)).size}</h3>
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px]">{new Set(attempts.records.map((a) => `${a.courseId}_${a.testId}`)).size}</h3>
                       <p className="text-xs text-outline">attempts</p>
                     </div>
                   </div>
@@ -1916,7 +2038,7 @@ function StudentDashboard() {
                   <div>
                     <p className="font-label-md text-label-md text-on-surface-variant">Average Score</p>
                     <div className="flex items-baseline gap-xs">
-                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{averageScore}%</h3>
+                      <h3 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px]">{averageScore}%</h3>
                     </div>
                   </div>
                 </div>
@@ -2041,7 +2163,7 @@ function StudentDashboard() {
                 <>
                   <div className="mb-xl">
                     <p className="eyebrow">My Courses</p>
-                    <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Learning Categories</h2>
+                    <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px] mt-2">Learning Categories</h2>
                     <p className="text-on-surface-variant mt-1">Select a category to explore topics and activities</p>
                   </div>
 
@@ -2094,12 +2216,12 @@ function StudentDashboard() {
                     <span className="text-primary font-bold text-sm">Prasthuthi</span>
                   </div>
 
-                  <div className="flex justify-between items-end mb-xl">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-md mb-xl">
                     <div>
-                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">Browse Class</h2>
+                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px]">Browse Class</h2>
                       <p className="text-on-surface-variant">Choose a class to start learning</p>
                     </div>
-                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setSelectedCategory(null)}>
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all w-full sm:w-auto justify-center cursor-pointer" onClick={() => setSelectedCategory(null)}>
                       Back to Categories
                     </button>
                   </div>
@@ -2165,12 +2287,12 @@ function StudentDashboard() {
                     <span className="text-primary font-bold text-sm">{selectedClass}</span>
                   </div>
 
-                  <div className="flex justify-between items-end mb-xl">
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-md mb-xl">
                     <div>
-                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px]">{selectedClass}</h2>
+                      <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px]">{selectedClass}</h2>
                       <p className="text-on-surface-variant">Choose a subject to explore chapters and tests</p>
                     </div>
-                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all" onClick={() => setSelectedClass(null)}>
+                    <button className="flex items-center gap-sm px-md py-sm bg-white border border-outline-variant/30 rounded-xl font-label-md text-primary hover:bg-primary-fixed transition-all w-full sm:w-auto justify-center cursor-pointer" onClick={() => setSelectedClass(null)}>
                       Back to Class list
                     </button>
                   </div>
@@ -2185,7 +2307,7 @@ function StudentDashboard() {
                         const IconComponent = isScience ? FlaskRound : Calculator
                         
                         return (
-                          <article key={course.id} className={`glass-card p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group flex items-start gap-md ${cardThemeClass}`} onClick={() => setSelectedCourseId(course.id)}>
+                          <article key={course.id} className={`glass-card p-md sm:p-lg md:p-xl rounded-2xl cursor-pointer hover:translate-y-[-4px] transition-transform group flex items-start gap-md ${cardThemeClass}`} onClick={() => setSelectedCourseId(course.id)}>
                             <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-primary shadow-sm">
                               <IconComponent className="w-6 h-6" />
                             </div>
@@ -2238,28 +2360,28 @@ function StudentDashboard() {
                   </div>
 
                   {/* Navigation Tabs */}
-                  <div className="flex border-b border-outline-variant/20 mb-xl">
+                  <div className="flex overflow-x-auto whitespace-nowrap border-b border-outline-variant/20 mb-xl no-scrollbar">
                     <button
                       onClick={() => setActiveSubjectTab('videos')}
-                      className={`px-gutter py-md font-headline-md transition-all ${
+                      className={`px-gutter py-md font-headline-md transition-all flex-shrink-0 ${
                         activeSubjectTab === 'videos' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
-                      } bg-transparent border-none`}
+                      } bg-transparent border-none cursor-pointer`}
                     >
                       Videos
                     </button>
                     <button
                       onClick={() => setActiveSubjectTab('materials')}
-                      className={`px-gutter py-md font-headline-md transition-all ${
+                      className={`px-gutter py-md font-headline-md transition-all flex-shrink-0 ${
                         activeSubjectTab === 'materials' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
-                      } bg-transparent border-none`}
+                      } bg-transparent border-none cursor-pointer`}
                     >
                       Study Material
                     </button>
                     <button
                       onClick={() => setActiveSubjectTab('tests')}
-                      className={`px-gutter py-md font-headline-md transition-all ${
+                      className={`px-gutter py-md font-headline-md transition-all flex-shrink-0 ${
                         activeSubjectTab === 'tests' ? 'text-primary border-b-2 border-primary relative font-bold' : 'text-on-surface-variant hover:text-primary transition-colors transition-transform duration-200 active:scale-95'
-                      } bg-transparent border-none`}
+                      } bg-transparent border-none cursor-pointer`}
                     >
                       Tests
                     </button>
@@ -2522,7 +2644,7 @@ function StudentDashboard() {
             <>
               <div className="mb-xl">
                 <p className="eyebrow">Learning Analytics</p>
-                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Your Performance</h2>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px] mt-2">Your Performance</h2>
                 <p className="text-on-surface-variant mt-1">Review test marks and subject-wise averages</p>
               </div>
 
@@ -2585,7 +2707,7 @@ function StudentDashboard() {
             <>
               <div className="mb-xl">
                 <p className="eyebrow">Student Settings</p>
-                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[32px] mt-2">Student Profile</h2>
+                <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold text-[22px] sm:text-[26px] md:text-[32px] mt-2">Student Profile</h2>
                 <p className="text-on-surface-variant mt-1">Manage class membership and account information</p>
               </div>
 
@@ -2741,6 +2863,7 @@ function SimpleDashboard({ role }: RoleDashboardPageProps) {
 
 export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
   const { userProfile } = useAuth()
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [school, setSchool] = useState<SchoolRecord | null>(null)
   const [schoolError, setSchoolError] = useState<string | null>(null)
   const [teacherSearch, setTeacherSearch] = useState('')
@@ -2868,21 +2991,41 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
 
   return (
     <div className={`min-h-screen bg-background text-on-surface flex ${isDark ? 'dark' : ''}`}>
+      {/* Mobile Drawer Overlay */}
+      {isMobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 z-40 md:hidden"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
       {/* SideNavBar */}
-      <aside className="w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300">
-        <div className="flex items-center gap-3 mb-xl px-sm">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
-            SH
+      <aside className={`w-[280px] h-screen fixed left-0 top-0 bg-inverse-surface shadow-xl z-50 flex flex-col py-lg px-md transition-all duration-300 text-slate-300 ${
+        isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      }`}>
+        <div className="flex items-center justify-between mb-xl px-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold text-headline-md">
+              SH
+            </div>
+            <div>
+              <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
+              <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">School Portal</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-headline-md text-headline-md font-bold text-white leading-tight">StudyHub</h1>
-            <p className="font-label-md text-label-md text-tertiary-fixed-dim opacity-70">School Portal</p>
-          </div>
+          <button
+            aria-label="Close menu"
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="p-2 rounded-full hover:bg-white/10 text-slate-300 hover:text-white transition-colors bg-transparent border-none cursor-pointer md:hidden flex items-center justify-center"
+          >
+            <span className="material-symbols-outlined">close</span>
+          </button>
         </div>
         <nav className="flex-1 space-y-2">
           <button
             type="button"
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => { setActiveTab('dashboard'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'dashboard')}
           >
             <span className="material-symbols-outlined">dashboard</span>
@@ -2890,7 +3033,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('approvals')}
+            onClick={() => { setActiveTab('approvals'); setIsMobileMenuOpen(false); }}
             className={getSidebarBtnClass(activeTab === 'approvals')}
           >
             <span className="material-symbols-outlined">person_add</span>
@@ -2901,6 +3044,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
             onClick={() => {
               setActiveTab('teachers')
               setTeacherPage(1)
+              setIsMobileMenuOpen(false)
             }}
             className={getSidebarBtnClass(activeTab === 'teachers')}
           >
@@ -2911,7 +3055,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
         <div className="mt-auto border-t border-white/10 pt-lg">
           <button
             type="button"
-            onClick={() => signOut(auth)}
+            onClick={() => { signOut(auth); setIsMobileMenuOpen(false); }}
             className="w-full flex items-center gap-3 px-4 py-3 bg-transparent text-error hover:bg-error/10 rounded-xl font-bold transition-all border-none text-left cursor-pointer"
           >
             <span className="material-symbols-outlined">logout</span>
@@ -2920,11 +3064,20 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
         </div>
       </aside>
 
-      <div className="flex-1 ml-[280px] min-h-screen bg-background flex flex-col">
+      <div className="flex-1 ml-0 md:ml-[280px] min-h-screen bg-background flex flex-col transition-all duration-300">
         {/* Sticky Header */}
-        <header className="flex justify-between items-center h-16 px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
-          <div className="flex items-center gap-md flex-1"></div>
-          <div className="flex items-center gap-lg">
+        <header className="flex justify-between items-center h-16 px-md sm:px-lg sticky top-0 bg-surface/70 backdrop-blur-md border-b border-outline-variant/20 z-40">
+          <div className="flex items-center gap-md flex-1">
+            <button
+              aria-label="Toggle menu"
+              type="button"
+              onClick={() => setIsMobileMenuOpen((current) => !current)}
+              className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant md:hidden"
+            >
+              <span className="material-symbols-outlined">menu</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-md sm:gap-lg">
             <button
               aria-label="Toggle theme"
               type="button"
@@ -2937,19 +3090,19 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
                 <span className="material-symbols-outlined text-[20px]">dark_mode</span>
               )}
             </button>
-            <div className="flex items-center gap-md border-l border-outline-variant/20 pl-lg">
-              <div className="text-right">
+            <div className="flex items-center gap-sm sm:gap-md border-l border-outline-variant/20 pl-sm sm:pl-lg">
+              <div className="text-right hidden sm:block">
                 <p className="font-label-md text-label-md text-on-surface leading-tight font-bold">{school?.schoolName ?? 'School Admin'}</p>
                 <p className="text-[10px] text-on-surface-variant mt-0.5">Principal: {school?.principalName ?? userProfile?.fullName}</p>
               </div>
-              <div className="w-10 h-10 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/10 text-primary font-bold text-headline-md shadow-sm">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full border-2 border-primary/20 flex items-center justify-center bg-primary/10 text-primary font-bold text-xs sm:text-sm shadow-sm">
                 {(school?.schoolName || 'S').charAt(0).toUpperCase()}
               </div>
             </div>
           </div>
         </header>
 
-        <main className="p-xl min-h-[calc(100vh-64px)] flex flex-col">
+        <main className="p-md sm:p-lg md:p-xl min-h-[calc(100vh-64px)] flex flex-col">
           {firstError ? <ErrorState message={firstError} /> : null}
 
           {activeTab === 'dashboard' && (
@@ -2958,7 +3111,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
                 <div>
                   <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Realtime Overview</span>
-                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">
+                  <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">
                     {school?.schoolName ?? 'School'} Dashboard
                   </h2>
                   <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
@@ -3165,7 +3318,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
                 <div>
                   <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Approval Queue</span>
-                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Teacher Approval Requests</h2>
+                  <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">Teacher Approval Requests</h2>
                   <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
                     Review and manage onboarding applications for new teaching staff.
                   </p>
@@ -3224,50 +3377,50 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               {!pendingTeacherRequests.loading && pendingTeacherRequests.requests.length > 0 ? (
                 <div className="space-y-md">
                   {pendingTeacherRequests.requests.map((request) => (
-                    <div key={request.id} className="glass-card rounded-2xl p-lg flex flex-col md:flex-row items-center justify-between group hover:border-primary/40 transition-all duration-300">
+                    <div key={request.id} className="glass-card rounded-2xl p-md sm:p-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-md group hover:border-primary/40 transition-all duration-300">
                       {/* Left block (icon + teacher info) */}
-                      <div className="flex items-center gap-lg w-full md:w-1/3">
-                        <div className="w-14 h-14 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-110 transition-transform overflow-hidden font-bold text-headline-md">
+                      <div className="flex items-center gap-md w-full md:w-1/3">
+                        <div className="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center text-primary group-hover:scale-110 transition-transform overflow-hidden font-bold text-lg flex-shrink-0">
                           {request.fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <h4 className="font-headline-md text-[20px] text-on-surface font-bold">{request.fullName}</h4>
-                          <p className="font-body-md text-body-md text-on-surface-variant">{request.email}</p>
+                          <h4 className="font-headline-md text-md text-on-surface font-bold">{request.fullName}</h4>
+                          <p className="font-body-md text-xs text-on-surface-variant">{request.email}</p>
                         </div>
                       </div>
 
                       {/* Middle block (subjects / date) */}
-                      <div className="flex items-center gap-gutter w-full md:w-1/3 justify-start md:justify-center mt-md md:mt-0">
+                      <div className="flex items-center gap-md w-full md:w-1/3 justify-start md:justify-center mt-sm md:mt-0">
                         <div className="text-left">
-                          <p className="font-label-md text-[12px] text-on-surface-variant mb-1">Subjects & Requested Date</p>
+                          <p className="text-[10px] text-on-surface-variant font-bold uppercase tracking-wider mb-1">Subjects & Requested Date</p>
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-body-md text-body-md font-semibold">
+                            <span className="font-body-md text-sm text-on-surface font-semibold">
                               {request.subjects && request.subjects.length > 0
                                 ? request.subjects.join(', ')
                                 : 'No subjects listed'}
                             </span>
-                            <span className="text-[12px] text-on-surface-variant">Requested: {formatTimestamp(request.requestedDate)}</span>
+                            <span className="text-xs text-on-surface-variant">Requested: {formatTimestamp(request.requestedDate)}</span>
                           </div>
                         </div>
                       </div>
 
                       {/* Right block (actions) */}
-                      <div className="flex items-center justify-end w-full md:w-1/3 gap-lg mt-md md:mt-0">
-                        <div className="flex gap-md w-full justify-end">
+                      <div className="flex items-center justify-start md:justify-end w-full md:w-1/3 gap-md mt-sm md:mt-0">
+                        <div className="flex gap-md w-full justify-start md:justify-end">
                           <button
                             type="button"
                             onClick={() => approveTeacher(request.id)}
-                            className="bg-gradient-to-br from-primary to-secondary text-white font-bold py-2.5 px-5 rounded-xl shadow-md hover:scale-[1.03] active:scale-95 transition-all flex items-center gap-1 border-none text-sm cursor-pointer"
+                            className="bg-gradient-to-br from-primary to-secondary text-white font-bold py-2 px-4 rounded-xl shadow-md hover:scale-[1.03] active:scale-95 transition-all flex items-center gap-1 border-none text-xs cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-sm">check</span>
+                            <span className="material-symbols-outlined text-xs">check</span>
                             Approve
                           </button>
                           <button
                             type="button"
                             onClick={() => rejectTeacher(request.id)}
-                            className="border border-error/35 bg-white text-error hover:bg-error/5 font-bold py-2.5 px-5 rounded-xl hover:shadow-sm transition-all flex items-center gap-1 text-sm cursor-pointer"
+                            className="border border-error/35 bg-white text-error hover:bg-error/5 font-bold py-2 px-4 rounded-xl hover:shadow-sm transition-all flex items-center gap-1 text-xs cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-sm">close</span>
+                            <span className="material-symbols-outlined text-xs">close</span>
                             Reject
                           </button>
                         </div>
@@ -3285,7 +3438,7 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
                 <div>
                   <span className="font-label-md text-label-md text-primary font-bold uppercase tracking-[0.2em]">Directory</span>
-                  <h2 className="font-display-lg text-[40px] leading-tight font-extrabold text-on-background mt-2">Manage Teachers</h2>
+                  <h2 className="font-display-lg text-2xl sm:text-3xl md:text-[40px] leading-tight font-extrabold text-on-background mt-2">Manage Teachers</h2>
                   <p className="font-body-lg text-body-lg text-on-surface-variant mt-2 max-w-2xl opacity-80">
                     Directory of {school?.schoolName || 'GHS Kallya'} academic staff and instructors.
                   </p>

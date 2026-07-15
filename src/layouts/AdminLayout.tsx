@@ -129,7 +129,7 @@ export function AdminLayout() {
         </header>
 
         {/* Child Routes Outlet */}
-        <div className="flex-1 mt-20 p-lg lg:p-xl">
+        <div className="flex-1 mt-20 p-md md:p-lg lg:p-xl">
           <Outlet />
         </div>
       </main>
