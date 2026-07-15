@@ -45,6 +45,15 @@
 </head>
 
 <body>
+  <script>
+    // Synchronously apply theme class before first paint to prevent flash
+    (function() {
+      var t = localStorage.getItem('studyhub-theme');
+      if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

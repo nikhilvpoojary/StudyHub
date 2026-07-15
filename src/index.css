@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Tailwind Material Design tokens — dark mode overrides via CSS.
+   These ensure that utility classes like bg-surface, text-on-surface, etc.
+   adapt automatically when html.dark is active. */
+@layer base {
+  .dark {
+    --tw-bg-surface: #0f172a;
+    --tw-bg-background: #0f172a;
+    --tw-text-on-surface: #e2e8f0;
+    --tw-text-on-background: #e2e8f0;
+  }
+}
+
+html.dark .bg-surface { background-color: #0f172a !important; }
+html.dark .bg-background { background-color: #0f172a !important; }
+html.dark .text-on-surface { color: #e2e8f0 !important; }
+html.dark .text-on-background { color: #e2e8f0 !important; }
+html.dark .text-on-surface-variant { color: #94a3b8 !important; }
+html.dark .text-outline { color: #64748b !important; }
+html.dark .text-outline-variant { color: #475569 !important; }
+html.dark .bg-surface-container-low { background-color: #1e293b !important; }
+html.dark .bg-surface-container { background-color: #1e293b !important; }
+html.dark .bg-surface-container-high { background-color: #334155 !important; }
+html.dark .bg-surface-container-highest { background-color: #475569 !important; }
+html.dark .border-outline-variant\/20 { border-color: rgba(71, 85, 105, 0.2) !important; }
+html.dark .bg-white\/70 { background-color: rgba(15, 23, 42, 0.7) !important; }
+html.dark .bg-black\/60 { background-color: rgba(0, 0, 0, 0.7) !important; }
+html.dark .placeholder\:text-outline-variant::placeholder { color: #64748b !important; }
+
 .material-symbols-outlined {
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
   vertical-align: middle;
@@ -96,6 +124,89 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ============================================================
+   DARK MODE — applied via html.dark (Tailwind class strategy)
+   ============================================================ */
+html.dark {
+  /* Semantic tokens — dark palette */
+  --lp-dark: #e2e8f0;
+  --lp-muted: #94a3b8;
+  --lp-bg: #0f172a;
+
+  --bg: #0f172a;
+  --panel: rgba(30, 41, 59, 0.78);
+  --panel-strong: #1e293b;
+  --white: #1e293b;
+  --text: #cbd5e1;
+  --heading: #e2e8f0;
+  --muted: #94a3b8;
+  --line: rgba(226, 232, 240, 0.1);
+  --brand: #3b82f6;
+  --brand-strong: #60a5fa;
+  --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+  --soft-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+
+  --neutral-100: #1e293b;
+  --neutral-200: #334155;
+  --neutral-300: #1e293b;
+
+  --dark-bg: #0f172a;
+  --dark-surface: #1e293b;
+  --dark-text: #cbd5e1;
+  --dark-muted: #94a3b8;
+
+  --color-secondary: #1e293b;
+  --color-bg: #1e293b;
+  --color-border: #334155;
+  --color-dark: #e2e8f0;
+
+  color-scheme: dark;
+}
+
+/* Smooth theme transition on key properties */
+html.dark,
+html:not(.dark) {
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Dark-mode glass-card override */
+html.dark .glass-card {
+  background: rgba(30, 41, 59, 0.7);
+  border-color: rgba(71, 85, 105, 0.3);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* Theme toggle button styles */
+.theme-toggle-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--heading);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.theme-toggle-btn:hover {
+  color: var(--brand);
+  border-color: rgba(0, 82, 255, 0.3);
+  background: rgba(0, 82, 255, 0.06);
+}
+
+html.dark .theme-toggle-btn:hover {
+  color: var(--amber);
+  border-color: rgba(242, 201, 76, 0.3);
+  background: rgba(242, 201, 76, 0.08);
+}
+
+.theme-toggle-icon {
+  font-size: 20px;
+  display: block;
+}
+
 h1,
 h2,
 h3 {
@@ -157,8 +268,6 @@ strong {
   }
 }
 
-
-
 /* Global loading spinner utility */
 .spinner {
   width: 36px;
@@ -173,4 +282,4 @@ strong {
   to {
     transform: rotate(360deg);
   }
-}
+}

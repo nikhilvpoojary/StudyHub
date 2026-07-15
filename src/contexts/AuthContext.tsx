@@ -24,60 +24,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | undefined
-    let missingProfileTimer: ReturnType<typeof setTimeout> | undefined
     let unsubscribeAuth: (() => void) | undefined
 
     const initFirebase = async () => {
-      const { onAuthStateChanged, signOut } = await import('firebase/auth')
+      const { onAuthStateChanged } = await import('firebase/auth')
       const { doc, onSnapshot } = await import('firebase/firestore')
       const { auth, db } = await import('../firebase/firebase')
 
       unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
         unsubscribeProfile?.()
-        if (missingProfileTimer) {
-          clearTimeout(missingProfileTimer)
-          missingProfileTimer = undefined
-        }
         setUser(currentUser)
-        setUserProfile(null)
 
         if (!currentUser) {
+          setUserProfile(null)
+          setAccessDenied(false)
           setLoading(false)
           return
         }
 
-        setAccessDenied(false)
         setLoading(true)
         unsubscribeProfile = onSnapshot(
           doc(db, 'users', currentUser.uid),
-          async (snapshot) => {
-            const data = snapshot.data()
-
+          (snapshot) => {
             if (!snapshot.exists()) {
-              if (missingProfileTimer) {
-                clearTimeout(missingProfileTimer)
-              }
-              setAccessDenied(false)
               setUserProfile(null)
-              setLoading(true)
-              missingProfileTimer = setTimeout(async () => {
-                setAccessDenied(true)
-                setLoading(false)
-                await signOut(auth)
-              }, 5000)
+              setAccessDenied(false)
+              setLoading(false)
               return
             }
 
-            if (missingProfileTimer) {
-              clearTimeout(missingProfileTimer)
-              missingProfileTimer = undefined
-            }
-
+            const data = snapshot.data()
             if (!isValidRole(data?.role)) {
               setAccessDenied(true)
               setUserProfile(null)
               setLoading(false)
-              await signOut(auth)
               return
             }
 
@@ -91,22 +71,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   '',
               ),
               role: data.role,
-              schoolCode:
-                typeof data.schoolCode === 'string' ? data.schoolCode : undefined,
+              schoolCode: typeof data.schoolCode === 'string' ? data.schoolCode : undefined,
               schoolId: typeof data.schoolId === 'string' ? data.schoolId : undefined,
-              status: data.status === 'pending' || data.status === 'rejected'
-                ? data.status
-                : 'active',
+              status: data.status === 'pending' || data.status === 'rejected' ? data.status : 'active',
             })
             setAccessDenied(false)
             setLoading(false)
           },
-          async () => {
+          (error) => {
+            console.error('Error loading user profile:', error)
             setAccessDenied(true)
             setUserProfile(null)
             setLoading(false)
-            await signOut(auth)
-          },
+          }
         )
       })
     }
@@ -114,13 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initFirebase()
 
     return () => {
-      if (missingProfileTimer) {
-        clearTimeout(missingProfileTimer)
-      }
       unsubscribeProfile?.()
-      if (unsubscribeAuth) {
-        unsubscribeAuth()
-      }
+      unsubscribeAuth?.()
     }
   }, [])
 

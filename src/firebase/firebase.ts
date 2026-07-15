@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
-import { browserSessionPersistence, initializeAuth } from 'firebase/auth'
+import { getAuth, setPersistence, browserSessionPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore'
 
 const firebaseConfig: FirebaseOptions = {
@@ -14,7 +14,9 @@ const firebaseConfig: FirebaseOptions = {
 
 const app = initializeApp(firebaseConfig)
 
-export const auth = initializeAuth(app, {
-  persistence: browserSessionPersistence,
+export const auth = getAuth(app)
+setPersistence(auth, browserSessionPersistence).catch((error) => {
+  console.error('Failed to set Firebase Auth persistence:', error)
 })
+
 export const db = getFirestore(app)

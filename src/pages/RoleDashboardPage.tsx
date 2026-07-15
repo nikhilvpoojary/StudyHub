@@ -24,6 +24,7 @@ import {
   type ClassMembership,
 } from '../hooks/useClassroomData'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../contexts/ThemeContext'
 import '../App.css'
 import {
   useStudentClassMemberships,
@@ -165,7 +166,8 @@ function TeacherDashboard() {
   const [createdClassId, setCreatedClassId] = useState('')
   const [schoolName, setSchoolName] = useState('School')
   const [creatingClass, setCreatingClass] = useState(false)
-  const [isDark, setIsDark] = useState(false)
+  const { theme, toggleTheme } = useTheme()
+  const isDark = theme === 'dark'
   const teacherId = user?.uid
   const schoolId = userProfile?.schoolId
   const schoolStudents = useSchoolStudents(schoolId)
@@ -431,10 +433,10 @@ function TeacherDashboard() {
               </button>
               <button
                 type="button"
-                onClick={() => setIsDark((current) => !current)}
+                onClick={toggleTheme}
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full hover:bg-surface-container transition-colors flex items-center justify-center border-none bg-transparent cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[20px] sm:text-[24px]">{isDark ? 'sun' : 'dark_mode'}</span>
+                <span className="material-symbols-outlined text-[20px] sm:text-[24px]" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}>{isDark ? 'light_mode' : 'dark_mode'}</span>
               </button>
               <div className="avatar w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs sm:text-sm border border-primary/20 cursor-pointer hover:scale-105 transition-transform" aria-label="Teacher avatar">
                 {(userProfile?.fullName || 'T').charAt(0).toUpperCase()}
@@ -1833,7 +1835,7 @@ function StudentDashboard() {
       )}
 
       {/* Sidebar Navigation */}
-      <aside className={`fixed left-0 top-0 h-full w-[280px] bg-inverse-surface dark:bg-surface-container-lowest shadow-md flex flex-col py-xl px-md z-50 transition-all duration-300 ${
+      <aside className={`fixed left-0 top-0 h-full w-[280px] bg-inverse-surface shadow-xl flex flex-col py-lg px-md z-50 transition-all duration-300 ${
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       }`}>
         <div className="mb-xl flex items-center justify-between px-4">
@@ -2874,7 +2876,8 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
     isActive
       ? "w-full flex items-center gap-3 px-4 py-3 bg-secondary-container text-on-secondary-container rounded-xl font-bold shadow-lg transition-transform active:scale-95 border-none cursor-pointer text-left"
       : "w-full flex items-center gap-3 px-4 py-3 text-tertiary-fixed-dim hover:bg-tertiary-container/20 hover:text-white hover:scale-[1.02] transition-all duration-200 rounded-xl cursor-pointer text-left bg-transparent border-none"
-  const [isDark, setIsDark] = useState(false)
+  const { theme, toggleTheme } = useTheme()
+  const isDark = theme === 'dark'
   const schoolId = userProfile?.schoolId
 
   const schoolConstraints = useMemo<QueryConstraint[]>(
@@ -3082,13 +3085,9 @@ export function RoleDashboardPage({ role }: RoleDashboardPageProps) {
               aria-label="Toggle theme"
               type="button"
               className="p-2 hover:bg-surface-container-high rounded-full transition-colors text-on-surface-variant cursor-pointer border-none bg-transparent flex items-center justify-center"
-              onClick={() => setIsDark((current) => !current)}
+              onClick={toggleTheme}
             >
-              {isDark ? (
-                <span className="material-symbols-outlined text-[20px]">light_mode</span>
-              ) : (
-                <span className="material-symbols-outlined text-[20px]">dark_mode</span>
-              )}
+              <span className="material-symbols-outlined text-[20px]" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}>{isDark ? 'light_mode' : 'dark_mode'}</span>
             </button>
             <div className="flex items-center gap-sm sm:gap-md border-l border-outline-variant/20 pl-sm sm:pl-lg">
               <div className="text-right hidden sm:block">

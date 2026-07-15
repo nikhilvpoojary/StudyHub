@@ -2174,4 +2174,272 @@ input:focus-visible,
   }
 }
 
+/* ============================================================
+   GLOBAL DARK MODE OVERRIDES (html.dark)
+   ============================================================ */
 
+/* Login / Register / Waiting page radial backgrounds */
+html.dark .login-page,
+html.dark .screen-center,
+html.dark .role-dashboard {
+  background:
+    radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 90% 80%, rgba(181, 95, 230, 0.06) 0%, transparent 45%),
+    linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+}
+
+html.dark .waiting-page {
+  background:
+    radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.06) 0%, transparent 45%),
+    radial-gradient(circle at 90% 80%, rgba(181, 95, 230, 0.04) 0%, transparent 45%),
+    linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+}
+
+/* Panels with hardcoded white backgrounds */
+html.dark .login-panel,
+html.dark .stat-card,
+html.dark .school-card,
+html.dark .table-card,
+html.dark .chart-placeholder,
+html.dark .state-panel,
+html.dark .loader-card,
+html.dark .learning-panel,
+html.dark .quiz-card {
+  border-color: rgba(71, 85, 105, 0.3);
+  background: var(--panel);
+}
+
+html.dark .login-form input,
+html.dark .search-box input {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: var(--line);
+  color: var(--heading);
+}
+
+html.dark .login-form input::placeholder,
+html.dark .search-box input::placeholder {
+  color: var(--muted);
+}
+
+/* Back link */
+html.dark .back-link {
+  background: rgba(30, 41, 59, 0.76);
+  border-color: var(--line);
+}
+
+html.dark .back-link:hover {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+/* Register options */
+html.dark .register-option {
+  background: rgba(30, 41, 59, 0.74);
+  border-color: var(--line);
+}
+
+html.dark .register-option:hover {
+  background: var(--panel-strong);
+  border-color: rgba(59, 130, 246, 0.4);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+}
+
+/* Waiting panel */
+html.dark .waiting-panel {
+  background: rgba(30, 41, 59, 0.82);
+  border-color: rgba(71, 85, 105, 0.3);
+}
+
+/* Admin shell background */
+html.dark .admin-shell {
+  background: #0f172a;
+}
+
+/* Topbar */
+html.dark .topbar {
+  background: rgba(15, 23, 42, 0.84);
+}
+
+/* Form inputs and selects inside dark mode */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  color: var(--dark-text);
+  background: var(--dark-surface);
+  border-color: var(--line);
+}
+
+html.dark select option {
+  background: var(--dark-surface);
+  color: var(--dark-text);
+}
+
+/* Row action buttons, secondary buttons, pagination */
+html.dark .row-actions button,
+html.dark .secondary-icon-button,
+html.dark .pagination button {
+  color: var(--heading);
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+html.dark .row-actions button:hover,
+html.dark .secondary-icon-button:hover,
+html.dark .pagination button:hover {
+  background: var(--panel-strong);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+/* Inline copy button */
+html.dark .inline-copy-button {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: var(--line);
+}
+
+html.dark .inline-copy-button.strong {
+  color: var(--heading);
+  background: var(--panel-strong);
+}
+
+/* Avatar */
+html.dark .avatar {
+  background: var(--brand);
+}
+
+/* Course cards, learning panels, quiz cards */
+html.dark .course-card,
+html.dark .learning-panel,
+html.dark .quiz-card {
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+html.dark .course-card.active {
+  border-color: rgba(59, 130, 246, 0.42);
+  background: rgba(59, 130, 246, 0.12);
+}
+
+/* Option grid buttons */
+html.dark .option-grid button {
+  background: rgba(30, 41, 59, 0.88);
+  border-color: var(--line);
+  color: var(--heading);
+}
+
+html.dark .option-grid button.selected {
+  border-color: rgba(16, 185, 129, 0.48);
+  background: rgba(16, 185, 129, 0.15);
+}
+
+/* Option review buttons */
+html.dark .option-btn-review {
+  background: rgba(30, 41, 59, 0.88);
+  border-color: var(--line);
+  color: var(--heading);
+}
+
+/* Question nav not-visited */
+html.dark .question-nav button.not-visited {
+  background: var(--neutral-200);
+  color: var(--heading);
+}
+
+/* Skeleton cards */
+html.dark .skeleton-card {
+  background: var(--panel);
+}
+
+html.dark .skeleton-card span,
+html.dark .skeleton-card strong,
+html.dark .skeleton-card p {
+  background: linear-gradient(90deg, #334155, #475569, #334155);
+  background-size: 200% 100%;
+}
+
+/* Teacher tools select */
+html.dark .teacher-tools select {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: var(--line);
+  color: var(--heading);
+}
+
+/* Learning actions links */
+html.dark .learning-actions a {
+  background: rgba(30, 41, 59, 0.82);
+  border-color: var(--line);
+  color: var(--heading);
+}
+
+/* Card actions third button */
+html.dark .card-actions button:nth-child(3) {
+  color: var(--heading);
+  background: rgba(226, 232, 240, 0.08);
+}
+
+/* Table header row */
+html.dark .table-header-row {
+  background: rgba(226, 232, 240, 0.04);
+}
+
+/* School dashboard backgrounds */
+html.dark .school-dashboard {
+  background: #0f172a;
+}
+
+html.dark .school-dashboard-header,
+html.dark .dashboard-section {
+  background: var(--panel-strong);
+  border-color: var(--line);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.2);
+}
+
+/* Student dashboard layout */
+html.dark .student-dashboard-layout {
+  background: #0f172a;
+}
+
+html.dark .student-main-content {
+  background: #0f172a;
+}
+
+/* Media cards */
+html.dark .media-card {
+  background: var(--panel-strong);
+  border-color: var(--line);
+}
+
+/* Result stats card */
+html.dark .result-stats-card {
+  background: var(--panel-strong);
+  border-color: var(--line);
+}
+
+/* Subject tab buttons */
+html.dark .subject-tab-btn.active {
+  background: rgba(59, 130, 246, 0.12);
+}
+
+/* Stat card hover */
+html.dark .stat-card:hover {
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25);
+}
+
+html.dark .school-card:hover {
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.25);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+/* Hover effects for panels */
+html.dark .learning-panel:hover,
+html.dark .quiz-card:hover {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.2);
+}
+
+html.dark .media-card:hover {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* Spinner in dark mode */
+html.dark .spinner {
+  border-color: rgba(59, 130, 246, 0.2);
+  border-top-color: var(--brand);
+}

@@ -4,11 +4,12 @@ import { signOut } from 'firebase/auth'
 import toast from 'react-hot-toast'
 import { auth } from '../firebase/firebase'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../contexts/ThemeContext'
 import '../App.css'
 
 export function AdminLayout() {
   const { userProfile } = useAuth()
-  const [isDark, setIsDark] = useState(false)
+  const { theme, toggleTheme } = useTheme()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   
   const currentDateTime = new Intl.DateTimeFormat('en-IN', {
@@ -28,7 +29,7 @@ export function AdminLayout() {
       : "flex items-center gap-3 px-4 py-3 text-tertiary-fixed-dim hover:bg-tertiary-container/20 hover:text-white hover:scale-[1.02] transition-all duration-200 rounded-xl"
 
   return (
-    <div className={`min-h-screen bg-background text-on-background font-body-md ${isDark ? 'dark' : ''}`}>
+    <div className={`min-h-screen bg-background text-on-background font-body-md`}>
       {/* Mobile Drawer Overlay */}
       {isMobileMenuOpen && (
         <div 
@@ -117,10 +118,10 @@ export function AdminLayout() {
             <button
               aria-label="Toggle theme"
               type="button"
-              onClick={() => setIsDark((current) => !current)}
+              onClick={toggleTheme}
               className="p-2 rounded-full hover:bg-surface-container-low transition-colors bg-transparent border-none cursor-pointer flex items-center justify-center text-on-surface-variant"
             >
-              <span className="material-symbols-outlined">{isDark ? 'light_mode' : 'dark_mode'}</span>
+              <span className="material-symbols-outlined" style={{ transform: theme === 'dark' ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}>{theme === 'dark' ? 'light_mode' : 'dark_mode'}</span>
             </button>
             <div className="w-10 h-10 rounded-full bg-inverse-surface flex items-center justify-center text-white font-bold cursor-pointer hover:scale-105 transition-transform">
               {(userProfile?.fullName || userProfile?.email || 'A').charAt(0).toUpperCase()}

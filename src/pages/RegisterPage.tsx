@@ -1,6 +1,6 @@
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowLeft } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import '../App.css'
 
 const registerChoices = [
@@ -37,6 +37,7 @@ const registerChoices = [
 ]
 
 export function RegisterPage() {
+
   return (
     <div className="bg-surface text-on-surface font-body-md min-h-screen flex flex-col items-center justify-center overflow-x-hidden p-md relative">
       {/* Atmospheric Elements */}
@@ -88,8 +89,10 @@ export function RegisterPage() {
             ))}
           </div>
 
+
+
           {/* Footer Help */}
-          <div className="mt-lg sm:mt-xl pt-md sm:pt-lg border-t border-outline-variant/20 w-full">
+          <div className="pt-md sm:pt-lg border-t border-outline-variant/20 w-full">
             <p className="font-body-md text-body-md text-on-surface-variant text-sm">
               Already have an account?{' '}
               <Link className="text-primary font-bold hover:underline" to="/login">

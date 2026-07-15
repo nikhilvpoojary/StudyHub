@@ -8,6 +8,7 @@ import {
   registerSchool,
   registerStudent,
   registerTeacher,
+  findApprovedSchoolByCode,
 } from '../services/registration'
 import '../App.css'
 
@@ -98,6 +99,7 @@ export function RegistrationFormPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+
   if (!isRegistrationType(type)) {
     return <Navigate replace to="/register" />
   }
@@ -110,7 +112,7 @@ export function RegistrationFormPage() {
   const validate = () => {
     const required =
       type === 'school'
-        ? [values.schoolName, values.principalName, values.email]
+        ? [values.principalName, values.schoolName, values.email]
         : [values.fullName, values.email, values.schoolCode]
 
     if (required.some((value) => !value.trim()) || !values.password || !values.confirmPassword) {
@@ -156,6 +158,14 @@ export function RegistrationFormPage() {
         return
       }
 
+      // Teacher / Student: Validate school code first
+      const school = await findApprovedSchoolByCode(values.schoolCode)
+      if (!school) {
+        toast.error('Enter a valid approved school code.')
+        setSubmitting(false)
+        return
+      }
+
       if (type === 'teacher') {
         const teacherId = await registerTeacher({
           email: values.email,
@@ -184,7 +194,6 @@ export function RegistrationFormPage() {
   }
 
   const page = content[type]
-  const nameLabel = type === 'school' ? 'Principal Name' : 'Full Name'
 
   const strength = getPasswordStrength(values.password)
   const passwordsMatch =
@@ -225,41 +234,58 @@ export function RegistrationFormPage() {
 
           {/* Form */}
           <form className="w-full space-y-md" onSubmit={onSubmit}>
-            {/* School Name Field */}
             {type === 'school' ? (
-              <div className="space-y-xs flex flex-col">
-                <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="school_name">School Name *</label>
-                <div className="relative">
-                  <input
-                    id="school_name"
-                    autoComplete="organization"
-                    placeholder="Royal Public School"
-                    value={values.schoolName}
-                    onChange={updateValue('schoolName')}
-                    className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
-                  />
+              <>
+                {/* Principal Name Field */}
+                <div className="space-y-xs flex flex-col">
+                  <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="principal_name">Principal Name *</label>
+                  <div className="relative">
+                    <input
+                      id="principal_name"
+                      placeholder="Principal name"
+                      value={values.principalName}
+                      onChange={updateValue('principalName')}
+                      className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                    />
+                  </div>
                 </div>
-              </div>
-            ) : null}
 
-            {/* Full Name / Principal Name Field */}
-            <div className="space-y-xs flex flex-col">
-              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="full_name">{nameLabel} *</label>
-              <div className="relative">
-                <input
-                  id="full_name"
-                  autoComplete="name"
-                  placeholder={type === 'school' ? 'Principal name' : 'Full name'}
-                  value={type === 'school' ? values.principalName : values.fullName}
-                  onChange={updateValue(type === 'school' ? 'principalName' : 'fullName')}
-                  className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
-                />
-              </div>
-            </div>
+                {/* School Name Field */}
+                <div className="space-y-xs flex flex-col">
+                  <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="school_name">School Name *</label>
+                  <div className="relative">
+                    <input
+                      id="school_name"
+                      placeholder="School name"
+                      value={values.schoolName}
+                      onChange={updateValue('schoolName')}
+                      className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Full Name Field */}
+                <div className="space-y-xs flex flex-col">
+                  <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="full_name">Full Name *</label>
+                  <div className="relative">
+                    <input
+                      id="full_name"
+                      autoComplete="name"
+                      placeholder="Full name"
+                      value={values.fullName}
+                      onChange={updateValue('fullName')}
+                      className="w-full px-md py-3 bg-surface-container-low border-transparent rounded-2xl font-body-md text-body-md text-on-surface placeholder:text-outline-variant focus:ring-2 focus:ring-primary/20 transition-all border-none"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
 
             {/* Email Field */}
             <div className="space-y-xs flex flex-col">
-              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="email">{type === 'school' ? 'School Email' : 'Email'} *</label>
+              <label className="font-label-md text-label-md text-on-surface ml-sm font-semibold text-sm" htmlFor="email">Email *</label>
               <div className="relative">
                 <input
                   id="email"

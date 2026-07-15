@@ -12,6 +12,7 @@ import {
   ArrowUpRight
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { ThemeToggle } from '../components/common/ThemeToggle'
 import './LandingPage.css'
 
 export function LandingPage() {
@@ -68,6 +69,7 @@ export function LandingPage() {
           </nav>
 
           <div className="nav-actions">
+            <ThemeToggle />
             <Link className="btn-nav-login" to="/login">Sign In</Link>
             <Link className="btn-nav-register" to="/register">Get Started</Link>
           </div>

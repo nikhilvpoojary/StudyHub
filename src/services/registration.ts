@@ -19,7 +19,7 @@ export const isSecurePassword = (password: string) => passwordPattern.test(passw
 export const passwordHelp =
   'Password must be at least 8 characters and include a letter and a number.'
 
-const normalizeCode = (code: string) => code.trim().toUpperCase()
+export const normalizeCode = (code: string) => code.trim().toUpperCase()
 
 export const getSchoolCodePrefix = (schoolName: string) => {
   const words = schoolName
@@ -41,7 +41,7 @@ export const getSchoolCodePrefix = (schoolName: string) => {
 
 const randomFourDigits = () => String(Math.floor(1000 + Math.random() * 9000))
 
-const normalizeEmail = (email: string) => email.trim().toLowerCase()
+export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 
 const assertEmailAvailable = async (email: string) => {
   const signInMethods = await fetchSignInMethodsForEmail(auth, normalizeEmail(email))
@@ -94,6 +94,8 @@ export const generateUniqueSchoolCode = async (schoolName: string) => {
 
   return `${prefix}-${Date.now().toString().slice(-4)}`
 }
+
+
 
 export interface SchoolRegistrationValues {
   schoolName: string

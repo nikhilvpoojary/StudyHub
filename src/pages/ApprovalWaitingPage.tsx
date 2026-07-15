@@ -147,6 +147,19 @@ export function ApprovalWaitingPage() {
             next steps.
           </div>
         ) : null}
+        <div className="mt-lg pt-md border-t border-outline-variant/10 text-center">
+          <button
+            onClick={async () => {
+              const { signOut } = await import('firebase/auth')
+              const { auth } = await import('../firebase/firebase')
+              await signOut(auth)
+              navigate('/login')
+            }}
+            className="text-xs text-on-surface-variant hover:text-primary transition-colors bg-transparent border-none cursor-pointer font-semibold underline flex items-center justify-center gap-xs mx-auto"
+          >
+            <span>Sign out / Go back to Login</span>
+          </button>
+        </div>
       </section>
     </main>
   )
