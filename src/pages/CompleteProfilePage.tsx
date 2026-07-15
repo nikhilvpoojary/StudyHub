@@ -11,7 +11,7 @@ import {
   normalizeEmail,
 } from '../services/registration'
 import { addBootstrapDocumentsToBatch } from '../services/firestoreSetup'
-import { ShieldAlert, BookOpen, GraduationCap, School as SchoolIcon } from 'lucide-react'
+import { BookOpen, GraduationCap, School as SchoolIcon } from 'lucide-react'
 import '../App.css'
 
 type SelectedRole = 'school' | 'teacher' | 'student'
